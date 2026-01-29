@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Award, CheckCircle, Search, XCircle } from "lucide-react";
+import {
+  Award,
+  CheckCircle,
+  Search,
+  XCircle,
+  Share2,
+  Download,
+} from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Image from "next/image";
@@ -30,23 +37,24 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Separator } from "./ui/separator";
 
 const formSchema = z.object({
-  hash: z
-    .string()
-    .min(66, { message: "Transaction hash must be 66 characters." })
-    .max(66, { message: "Transaction hash must be 66 characters." })
-    .startsWith("0x", { message: "Hash must start with '0x'." }),
+  certificateId: z.string().min(1, { message: "Certificate ID is required." }),
 });
 
 type VerifyCertificateFormProps = {
   certificates: Map<string, Certificate>;
+  idToHashMap: Map<string, string>;
+  role: "student" | "verifier";
 };
 
 type VerificationStatus = "idle" | "verifying" | "found" | "not_found";
 
 export function VerifyCertificateForm({
   certificates,
+  idToHashMap,
+  role,
 }: VerifyCertificateFormProps) {
   const [status, setStatus] = useState<VerificationStatus>("idle");
   const [verifiedCertificate, setVerifiedCertificate] =
@@ -60,7 +68,7 @@ export function VerifyCertificateForm({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      hash: "",
+      certificateId: "",
     },
   });
 
@@ -70,7 +78,9 @@ export function VerifyCertificateForm({
 
     // Simulate network delay
     setTimeout(() => {
-      const certificate = certificates.get(values.hash);
+      const hash = idToHashMap.get(values.certificateId);
+      const certificate = hash ? certificates.get(hash) : undefined;
+
       if (certificate) {
         setVerifiedCertificate(certificate);
         setStatus("found");
@@ -79,7 +89,7 @@ export function VerifyCertificateForm({
         toast({
           variant: "destructive",
           title: "Verification Failed",
-          description: "No certificate found with the provided hash.",
+          description: "No certificate found with the provided ID.",
         });
       }
     }, 500);
@@ -89,12 +99,24 @@ export function VerifyCertificateForm({
     switch (status) {
       case "found":
         if (!verifiedCertificate) return null;
+
+        const isRevoked = verifiedCertificate.revoked;
+        const statusBadge = isRevoked ? (
+          <Badge variant="destructive" className="text-base">
+            <XCircle className="mr-2" />
+            {role === "student" ? "Revoked" : "Certificate Revoked"}
+          </Badge>
+        ) : (
+          <Badge variant="default" className="bg-green-600 text-base">
+            <CheckCircle className="mr-2" />
+            {role === "student" ? "Valid" : "Authentic & Valid"}
+          </Badge>
+        );
+
         return (
           <Card
             className={`mt-6 overflow-hidden border-2 shadow-lg ${
-              verifiedCertificate.revoked
-                ? "border-destructive"
-                : "border-green-500"
+              isRevoked ? "border-destructive" : "border-green-500"
             }`}
           >
             <CardHeader className="p-0 relative h-32">
@@ -109,17 +131,7 @@ export function VerifyCertificateForm({
                 />
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-              <div className="absolute bottom-0 p-6 w-full">
-                {verifiedCertificate.revoked ? (
-                  <Badge variant="destructive">
-                    <XCircle className="mr-2" /> Revoked
-                  </Badge>
-                ) : (
-                  <Badge variant="default" className="bg-green-600">
-                    <CheckCircle className="mr-2" /> Verified
-                  </Badge>
-                )}
-              </div>
+              <div className="absolute top-4 right-4">{statusBadge}</div>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="flex items-start gap-4">
@@ -129,30 +141,63 @@ export function VerifyCertificateForm({
                     {verifiedCertificate.courseName}
                   </CardTitle>
                   <CardDescription>
-                    Issued to{" "}
+                    {role === "student" ? "Issued to" : "Certificate Holder:"}{" "}
                     <span className="font-semibold text-foreground">
                       {verifiedCertificate.studentName}
                     </span>
                   </CardDescription>
                 </div>
               </div>
-              <div className="space-y-2 text-sm">
-                <p>
-                  <strong>Certificate ID:</strong>{" "}
-                  {verifiedCertificate.certificateId}
-                </p>
-                <p>
-                  <strong>Issuing Institution:</strong>{" "}
-                  {verifiedCertificate.issuingInstitution}
-                </p>
-                <p>
-                  <strong>Issue Date:</strong>{" "}
-                  {format(new Date(verifiedCertificate.issueDate), "PPP")}
-                </p>
-                 <p className="break-all">
-                  <strong>IPFS Hash:</strong> {verifiedCertificate.ipfsHash}
-                </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm pt-4">
+                <div>
+                  <p className="font-semibold">Issuing Institution</p>
+                  <p>{verifiedCertificate.issuingInstitution}</p>
+                </div>
+                <div>
+                  <p className="font-semibold">
+                    {role === "student" ? "Issue Date" : "Issued On"}
+                  </p>
+                  <p>
+                    {format(new Date(verifiedCertificate.issueDate), "PPP")}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-semibold">Certificate ID</p>
+                  <p>{verifiedCertificate.certificateId}</p>
+                </div>
+                <div className="break-all">
+                  <p className="font-semibold">IPFS Hash</p>
+                  <p className="font-mono text-xs">
+                    {verifiedCertificate.ipfsHash}
+                  </p>
+                </div>
               </div>
+
+              <Separator className="my-4" />
+
+              {role === "student" ? (
+                <div className="space-y-4">
+                  <div className="p-3 rounded-lg bg-muted border">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <Share2 className="text-primary" /> Share Certificate
+                    </h4>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Share your Certificate ID (
+                      {verifiedCertificate.certificateId}) with employers or
+                      institutions for verification.
+                    </p>
+                  </div>
+                  <Button className="w-full">
+                    <Download className="mr-2" /> View / Download Original
+                    Certificate
+                  </Button>
+                </div>
+              ) : (
+                <Button className="w-full" variant="secondary">
+                  <Download className="mr-2" /> View Original Certificate
+                  (IPFS)
+                </Button>
+              )}
             </CardContent>
             <CardFooter className="bg-muted px-6 py-3">
               <p className="text-xs text-muted-foreground break-all">
@@ -169,7 +214,8 @@ export function VerifyCertificateForm({
               <div>
                 <CardTitle>Certificate Not Found</CardTitle>
                 <CardDescription>
-                  The hash did not correspond to a valid certificate.
+                  The ID did not correspond to a valid certificate. Please check
+                  and try again.
                 </CardDescription>
               </div>
             </CardHeader>
@@ -180,22 +226,32 @@ export function VerifyCertificateForm({
     }
   };
 
+  const formLabels = {
+    student: {
+      input: "Enter your Certificate ID",
+      button: "Check Certificate Status",
+    },
+    verifier: {
+      input: "Enter Certificate ID provided by candidate",
+      button: "Verify Certificate",
+    },
+  };
+
   return (
     <div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex gap-4">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col sm:flex-row gap-4"
+        >
           <FormField
             control={form.control}
-            name="hash"
+            name="certificateId"
             render={({ field }) => (
               <FormItem className="flex-grow">
-                <FormLabel className="sr-only">Transaction Hash</FormLabel>
+                <FormLabel>{formLabels[role].input}</FormLabel>
                 <FormControl>
-                  <Input
-                    placeholder="0x..."
-                    {...field}
-                    className="font-mono"
-                  />
+                  <Input placeholder="e.g., 12345" {...field} />
                 </FormControl>
                 <FormMessage className="mt-2" />
               </FormItem>
@@ -203,7 +259,7 @@ export function VerifyCertificateForm({
           />
           <Button
             type="submit"
-            className="self-start"
+            className="self-end"
             disabled={status === "verifying"}
           >
             {status === "verifying" ? (
@@ -212,7 +268,7 @@ export function VerifyCertificateForm({
               </>
             ) : (
               <>
-                <Search className="mr-2" /> Verify
+                <Search className="mr-2" /> {formLabels[role].button}
               </>
             )}
           </Button>

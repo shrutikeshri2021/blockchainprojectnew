@@ -3,9 +3,11 @@
 import { useState } from "react";
 import {
   FileSignature,
-  ShieldCheck,
   BookOpen,
   AlertTriangle,
+  KeyRound,
+  Shield,
+  Info,
 } from "lucide-react";
 import {
   Card,
@@ -13,13 +15,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
 import { IssueCertificateForm } from "@/components/issue-certificate-form";
 import { VerifyCertificateForm } from "@/components/verify-certificate-form";
 import type { Certificate } from "@/types/certificate";
@@ -29,6 +26,8 @@ import { RevokeCertificateForm } from "@/components/revoke-certificate-form";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 
+type UserRole = "verifier" | "student" | "admin";
+
 export default function CertificatePage() {
   const [certificates, setCertificates] = useState<Map<string, Certificate>>(
     new Map()
@@ -36,16 +35,16 @@ export default function CertificatePage() {
   const [idToHashMap, setIdToHashMap] = useState<Map<string, string>>(
     new Map()
   );
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [userRole, setUserRole] = useState<UserRole>("verifier");
   const { toast } = useToast();
 
-  const handleConnectWallet = () => {
-    setIsAdmin(!isAdmin);
+  const handleRoleChange = (role: UserRole) => {
+    setUserRole(role);
     toast({
-      title: isAdmin ? "Wallet Disconnected" : "Admin Wallet Connected",
-      description: isAdmin
-        ? "You are now a regular user."
-        : "You now have admin privileges.",
+      title: `Switched to ${
+        role.charAt(0).toUpperCase() + role.slice(1)
+      } view`,
+      description: `You are now interacting as a ${role}.`,
     });
   };
 
@@ -70,6 +69,10 @@ export default function CertificatePage() {
       const certToRevoke = newCerts.get(hash)!;
       newCerts.set(hash, { ...certToRevoke, revoked: true });
       setCertificates(newCerts);
+      toast({
+        title: "⚠️ Certificate Revoked",
+        description: "The certificate has been marked as revoked on the blockchain.",
+      });
     } else {
       toast({
         variant: "destructive",
@@ -79,9 +82,80 @@ export default function CertificatePage() {
     }
   };
 
+  const AdminPanel = () => (
+    <Card className="w-full max-w-2xl mx-auto">
+      <CardHeader>
+        <CardTitle>🎓 Issue New Certificate</CardTitle>
+        <CardDescription>
+          Fill in the details below to issue a new certificate on the
+          blockchain.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <IssueCertificateForm onCertificateIssued={handleIssueCertificate} />
+      </CardContent>
+      <Separator className="my-6" />
+      <CardHeader>
+        <CardTitle>❌ Revoke Existing Certificate</CardTitle>
+        <CardDescription>
+          Enter the certificate ID to mark it as revoked.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <RevokeCertificateForm onCertificateRevoked={handleRevokeCertificate} />
+      </CardContent>
+      <Separator className="my-6" />
+      <CardHeader>
+        <CardTitle>📜 View Issued Certificates</CardTitle>
+        <CardDescription>
+          Browse all certificates issued by your institution.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button disabled className="w-full">
+          <BookOpen className="mr-2" /> View All Certificates
+        </Button>
+      </CardContent>
+    </Card>
+  );
+
+  const VerificationPortal = () => (
+    <Card className="w-full max-w-2xl mx-auto">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          {userRole === "student" ? <KeyRound /> : <Shield />}
+          {userRole === "student"
+            ? "My Certificate"
+            : "Public Certificate Verification"}
+        </CardTitle>
+        <CardDescription>
+          {userRole === "student"
+            ? "Enter your Certificate ID to check its status and share it."
+            : "Enter the Certificate ID to verify its authenticity on the blockchain."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <VerifyCertificateForm
+          certificates={certificates}
+          idToHashMap={idToHashMap}
+          role={userRole}
+        />
+      </CardContent>
+      {userRole === "verifier" && (
+        <CardFooter className="text-xs text-muted-foreground bg-muted p-4">
+          <Info className="h-4 w-4 mr-2 shrink-0" />
+          <p>
+            This certificate record is stored on the blockchain and cannot be
+            altered, ensuring its authenticity.
+          </p>
+        </CardFooter>
+      )}
+    </Card>
+  );
+
   return (
     <>
-      <AppHeader onConnectWallet={handleConnectWallet} isAdmin={isAdmin} />
+      <AppHeader userRole={userRole} onRoleChange={handleRoleChange} />
       <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="text-center mb-12">
           <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight text-primary">
@@ -94,85 +168,18 @@ export default function CertificatePage() {
           </p>
         </div>
 
-        <Tabs defaultValue="verify" className="w-full max-w-2xl mx-auto">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="verify">
-              <ShieldCheck className="mr-2" /> Verify Certificate
-            </TabsTrigger>
-            <TabsTrigger value="issue">
-              <FileSignature className="mr-2" /> Issue & Manage
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="verify" className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Verify a Certificate</CardTitle>
-                <CardDescription>
-                  Enter the transaction hash to check a certificate's
-                  authenticity.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <VerifyCertificateForm certificates={certificates} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-          <TabsContent value="issue" className="mt-6">
-            {isAdmin ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>🎓 Issue New Certificate</CardTitle>
-                  <CardDescription>
-                    Fill in the details below to issue a new certificate on the
-                    blockchain.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <IssueCertificateForm
-                    onCertificateIssued={handleIssueCertificate}
-                  />
-                </CardContent>
-                <Separator className="my-6" />
-                <CardHeader>
-                  <CardTitle>❌ Revoke Existing Certificate</CardTitle>
-                  <CardDescription>
-                    Enter the certificate ID to mark it as revoked.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <RevokeCertificateForm
-                    onCertificateRevoked={handleRevokeCertificate}
-                  />
-                </CardContent>
-                <Separator className="my-6" />
-                <CardHeader>
-                  <CardTitle>📜 View Issued Certificates</CardTitle>
-                  <CardDescription>
-                    Browse all certificates issued by your institution.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button disabled className="w-full">
-                    <BookOpen className="mr-2" /> View All Certificates
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardHeader className="text-center">
-                  <div className="flex justify-center">
-                    <AlertTriangle className="h-12 w-12 text-destructive" />
-                  </div>
-                  <CardTitle className="mt-4">🚫 Access Denied</CardTitle>
-                  <CardDescription>
-                    Only the issuing authority can perform this action. Please
-                    connect an admin wallet.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+        {userRole === "admin" ? <AdminPanel /> : <VerificationPortal />}
+
+        {userRole !== "admin" && (
+          <div className="w-full max-w-2xl mx-auto mt-6">
+            <div className="text-sm text-muted-foreground p-4 rounded-lg bg-card border flex items-center justify-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-destructive" />
+              <span>
+                To issue or revoke certificates, connect as an Admin/Issuer.
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

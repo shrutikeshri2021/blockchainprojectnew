@@ -13,7 +13,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   certificateId: z.string().min(1, {
@@ -28,8 +27,6 @@ type RevokeCertificateFormProps = {
 export function RevokeCertificateForm({
   onCertificateRevoked,
 }: RevokeCertificateFormProps) {
-  const { toast } = useToast();
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -39,11 +36,6 @@ export function RevokeCertificateForm({
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     onCertificateRevoked(values.certificateId);
-    toast({
-      title: "⚠️ Certificate Revocation Submitted",
-      description:
-        "The transaction to revoke the certificate has been sent to the blockchain.",
-    });
     form.reset();
   }
 
