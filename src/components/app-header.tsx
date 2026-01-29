@@ -1,7 +1,12 @@
 import { Award, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function AppHeader() {
+type AppHeaderProps = {
+  onConnectWallet: () => void;
+  isAdmin: boolean;
+};
+
+export function AppHeader({ onConnectWallet, isAdmin }: AppHeaderProps) {
   return (
     <header className="border-b bg-card">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
@@ -11,9 +16,9 @@ export function AppHeader() {
             CertChain
           </h1>
         </div>
-        <Button variant="outline">
+        <Button variant="outline" onClick={onConnectWallet}>
           <Wallet className="mr-2" />
-          Connect Wallet
+          {isAdmin ? "Disconnect (Admin)" : "Connect Wallet"}
         </Button>
       </div>
     </header>

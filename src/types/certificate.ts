@@ -1,7 +1,10 @@
 export type Certificate = {
-  recipientName: string;
-  certificateTitle: string;
-  issuingInstitution: string;
+  certificateId: string;
+  studentName: string;
+  courseName: string;
+  ipfsHash: string;
   issueDate: string;
   transactionHash: string;
+  issuingInstitution: string;
+  revoked?: boolean;
 };

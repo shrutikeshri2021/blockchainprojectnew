@@ -90,7 +90,13 @@ export function VerifyCertificateForm({
       case "found":
         if (!verifiedCertificate) return null;
         return (
-          <Card className="mt-6 overflow-hidden border-green-500 border-2 shadow-lg">
+          <Card
+            className={`mt-6 overflow-hidden border-2 shadow-lg ${
+              verifiedCertificate.revoked
+                ? "border-destructive"
+                : "border-green-500"
+            }`}
+          >
             <CardHeader className="p-0 relative h-32">
               {certificateBg && (
                 <Image
@@ -104,9 +110,15 @@ export function VerifyCertificateForm({
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
               <div className="absolute bottom-0 p-6 w-full">
-                <Badge variant="default" className="bg-green-600">
-                  <CheckCircle className="mr-2" /> Verified
-                </Badge>
+                {verifiedCertificate.revoked ? (
+                  <Badge variant="destructive">
+                    <XCircle className="mr-2" /> Revoked
+                  </Badge>
+                ) : (
+                  <Badge variant="default" className="bg-green-600">
+                    <CheckCircle className="mr-2" /> Verified
+                  </Badge>
+                )}
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
@@ -114,17 +126,21 @@ export function VerifyCertificateForm({
                 <Award className="h-12 w-12 text-primary mt-1" />
                 <div>
                   <CardTitle className="font-headline text-2xl text-primary">
-                    {verifiedCertificate.certificateTitle}
+                    {verifiedCertificate.courseName}
                   </CardTitle>
                   <CardDescription>
                     Issued to{" "}
                     <span className="font-semibold text-foreground">
-                      {verifiedCertificate.recipientName}
+                      {verifiedCertificate.studentName}
                     </span>
                   </CardDescription>
                 </div>
               </div>
               <div className="space-y-2 text-sm">
+                <p>
+                  <strong>Certificate ID:</strong>{" "}
+                  {verifiedCertificate.certificateId}
+                </p>
                 <p>
                   <strong>Issuing Institution:</strong>{" "}
                   {verifiedCertificate.issuingInstitution}
@@ -132,6 +148,9 @@ export function VerifyCertificateForm({
                 <p>
                   <strong>Issue Date:</strong>{" "}
                   {format(new Date(verifiedCertificate.issueDate), "PPP")}
+                </p>
+                 <p className="break-all">
+                  <strong>IPFS Hash:</strong> {verifiedCertificate.ipfsHash}
                 </p>
               </div>
             </CardContent>
