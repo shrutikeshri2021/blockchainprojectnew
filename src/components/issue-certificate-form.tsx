@@ -27,7 +27,6 @@ const formSchema = z.object({
   courseName: z
     .string()
     .min(5, { message: "Course name must be at least 5 characters." }),
-  ipfsHash: z.string().min(10, { message: "A valid IPFS hash is required." }),
 });
 
 type IssueCertificateFormProps = {
@@ -49,7 +48,6 @@ export function IssueCertificateForm({
       certificateId: "",
       studentName: "",
       courseName: "",
-      ipfsHash: "",
     },
   });
 
@@ -61,10 +59,22 @@ export function IssueCertificateForm({
         .map(() => Math.floor(Math.random() * 16).toString(16))
         .join("");
 
+    // Simulate IPFS hash generation
+    const ipfsHash =
+      "Qm" +
+      [...Array(44)]
+        .map(() => {
+          const chars =
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+          return chars.charAt(Math.floor(Math.random() * chars.length));
+        })
+        .join("");
+
     const certificateData: Certificate = {
       ...values,
       issueDate: new Date().toISOString(),
       transactionHash: hash,
+      ipfsHash: ipfsHash,
       issuingInstitution: "Tech University", // This would come from the admin's profile
     };
 
@@ -128,19 +138,6 @@ export function IssueCertificateForm({
               <FormLabel>Course / Program Name</FormLabel>
               <FormControl>
                 <Input placeholder="Advanced Blockchain Development" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="ipfsHash"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>IPFS Hash of Certificate PDF</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g., Qm..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import {
-  FileSignature,
   BookOpen,
   AlertTriangle,
   KeyRound,
@@ -24,7 +23,7 @@ import { AppHeader } from "@/components/app-header";
 import { useToast } from "@/hooks/use-toast";
 import { RevokeCertificateForm } from "@/components/revoke-certificate-form";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 type UserRole = "verifier" | "student" | "admin";
 
@@ -88,7 +87,7 @@ export default function CertificatePage() {
         <CardTitle>🎓 Issue New Certificate</CardTitle>
         <CardDescription>
           Fill in the details below to issue a new certificate on the
-          blockchain.
+          blockchain. The transaction hash and IPFS hash will be auto-generated.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -106,15 +105,51 @@ export default function CertificatePage() {
       </CardContent>
       <Separator className="my-6" />
       <CardHeader>
-        <CardTitle>📜 View Issued Certificates</CardTitle>
+        <CardTitle>📜 Issued Certificates Wallet</CardTitle>
         <CardDescription>
           Browse all certificates issued by your institution.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Button disabled className="w-full">
-          <BookOpen className="mr-2" /> View All Certificates
-        </Button>
+        {certificates.size === 0 ? (
+          <div className="text-center text-muted-foreground p-4 border rounded-md">
+            <BookOpen className="mx-auto h-8 w-8 mb-2" />
+            <p>No certificates issued yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {Array.from(certificates.values()).map((cert) => (
+              <Card
+                key={cert.transactionHash}
+                className={
+                  cert.revoked ? "bg-destructive/10 border-destructive" : ""
+                }
+              >
+                <CardHeader>
+                  <CardTitle className="text-lg flex justify-between items-start">
+                    <span>{cert.studentName}</span>
+                    {cert.revoked && (
+                      <Badge variant="destructive">Revoked</Badge>
+                    )}
+                  </CardTitle>
+                  <CardDescription>{cert.courseName}</CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm space-y-2">
+                  <div>
+                    <p className="font-semibold">Certificate ID</p>
+                    <p>{cert.certificateId}</p>
+                  </div>
+                  <div className="break-all">
+                    <p className="font-semibold">Transaction Hash</p>
+                    <p className="font-mono text-xs">
+                      {cert.transactionHash}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
