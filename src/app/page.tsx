@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   BookOpen,
   AlertTriangle,
@@ -37,6 +37,46 @@ export default function CertificatePage() {
   const [userRole, setUserRole] = useState<UserRole>("verifier");
   const { toast } = useToast();
 
+  // Load data from localStorage on initial client render
+  useEffect(() => {
+    try {
+      const savedCerts = window.localStorage.getItem("certchain_certificates");
+      if (savedCerts) {
+        setCertificates(new Map(JSON.parse(savedCerts)));
+      }
+      const savedIdMap = window.localStorage.getItem("certchain_id_to_hash_map");
+      if (savedIdMap) {
+        setIdToHashMap(new Map(JSON.parse(savedIdMap)));
+      }
+    } catch (error) {
+      console.error("Failed to load data from localStorage", error);
+    }
+  }, []);
+
+  // Persist certificates to localStorage whenever they change
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "certchain_certificates",
+        JSON.stringify(Array.from(certificates.entries()))
+      );
+    } catch (error) {
+      console.error("Failed to save certificates to localStorage", error);
+    }
+  }, [certificates]);
+
+  // Persist idToHashMap to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "certchain_id_to_hash_map",
+        JSON.stringify(Array.from(idToHashMap.entries()))
+      );
+    } catch (error) {
+      console.error("Failed to save idToHashMap to localStorage", error);
+    }
+  }, [idToHashMap]);
+
   const handleRoleChange = (role: UserRole) => {
     setUserRole(role);
     toast({
@@ -52,33 +92,32 @@ export default function CertificatePage() {
     certificateId: string,
     data: Certificate
   ) => {
-    const newCerts = new Map(certificates);
-    newCerts.set(hash, data);
-    setCertificates(newCerts);
-
-    const newIdMap = new Map(idToHashMap);
-    newIdMap.set(certificateId, hash);
-    setIdToHashMap(newIdMap);
+    setCertificates((prevCerts) => new Map(prevCerts).set(hash, data));
+    setIdToHashMap((prevMap) => new Map(prevMap).set(certificateId, hash));
   };
 
   const handleRevokeCertificate = (certificateId: string) => {
     const hash = idToHashMap.get(certificateId);
-    if (hash && certificates.has(hash)) {
-      const newCerts = new Map(certificates);
-      const certToRevoke = newCerts.get(hash)!;
-      newCerts.set(hash, { ...certToRevoke, revoked: true });
-      setCertificates(newCerts);
-      toast({
-        title: "⚠️ Certificate Revoked",
-        description: "The certificate has been marked as revoked on the blockchain.",
-      });
-    } else {
+    if (!hash || !certificates.has(hash)) {
       toast({
         variant: "destructive",
         title: "Revocation Failed",
         description: "No certificate found with the provided ID.",
       });
+      return;
     }
+
+    setCertificates((prevCerts) => {
+      const newCerts = new Map(prevCerts);
+      const certToRevoke = newCerts.get(hash)!;
+      newCerts.set(hash, { ...certToRevoke, revoked: true });
+      return newCerts;
+    });
+
+    toast({
+      title: "⚠️ Certificate Revoked",
+      description: "The certificate has been marked as revoked on the blockchain.",
+    });
   };
 
   const AdminPanel = () => (
