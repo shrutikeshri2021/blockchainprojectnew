@@ -39,8 +39,18 @@ import type { Certificate } from "@/types/certificate";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Separator } from "./ui/separator";
 
-const formSchema = z.object({
+const studentSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
+});
+
+const verifierSchema = z.object({
+  certificateId: z.string().min(1, { message: "Certificate ID is required." }),
+  studentName: z
+    .string()
+    .min(2, { message: "Student Full Name is required." }),
+  courseName: z
+    .string()
+    .min(5, { message: "Course / Program Name is required." }),
 });
 
 type VerifyCertificateFormProps = {
@@ -65,10 +75,14 @@ export function VerifyCertificateForm({
     (img) => img.id === "certificate-background"
   );
 
+  const isVerifier = role === "verifier";
+  const formSchema = isVerifier ? verifierSchema : studentSchema;
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       certificateId: "",
+      ...(isVerifier ? { studentName: "", courseName: "" } : {}),
     },
   });
 
@@ -81,7 +95,25 @@ export function VerifyCertificateForm({
       const hash = idToHashMap.get(values.certificateId);
       const certificate = hash ? certificates.get(hash) : undefined;
 
-      if (certificate) {
+      let isValid = false;
+      if (isVerifier) {
+        const verifierValues = values as z.infer<typeof verifierSchema>;
+        if (
+          certificate &&
+          certificate.studentName.toLowerCase() ===
+            verifierValues.studentName.toLowerCase() &&
+          certificate.courseName.toLowerCase() ===
+            verifierValues.courseName.toLowerCase()
+        ) {
+          isValid = true;
+        }
+      } else {
+        if (certificate) {
+          isValid = true;
+        }
+      }
+
+      if (isValid && certificate) {
         setVerifiedCertificate(certificate);
         setStatus("found");
       } else {
@@ -89,7 +121,9 @@ export function VerifyCertificateForm({
         toast({
           variant: "destructive",
           title: "Verification Failed",
-          description: "No certificate found with the provided ID.",
+          description: isVerifier
+            ? "Student does not exist or details are incorrect."
+            : "No certificate found with the provided ID.",
         });
       }
     }, 500);
@@ -214,8 +248,8 @@ export function VerifyCertificateForm({
               <div>
                 <CardTitle>Certificate Not Found</CardTitle>
                 <CardDescription>
-                  The ID did not correspond to a valid certificate. Please check
-                  and try again.
+                  The details provided do not match any certificate on record.
+                  Please check and try again.
                 </CardDescription>
               </div>
             </CardHeader>
@@ -228,11 +262,9 @@ export function VerifyCertificateForm({
 
   const formLabels = {
     student: {
-      input: "Enter your Certificate ID",
       button: "Check Certificate Status",
     },
     verifier: {
-      input: "Enter Certificate ID provided by candidate",
       button: "Verify Certificate",
     },
   };
@@ -240,26 +272,62 @@ export function VerifyCertificateForm({
   return (
     <div>
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col sm:flex-row gap-4"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
             control={form.control}
             name="certificateId"
             render={({ field }) => (
-              <FormItem className="flex-grow">
-                <FormLabel>{formLabels[role].input}</FormLabel>
+              <FormItem>
+                <FormLabel>
+                  {isVerifier
+                    ? "Enter Certificate ID provided by candidate"
+                    : "Enter your Certificate ID"}
+                </FormLabel>
                 <FormControl>
                   <Input placeholder="e.g., 12345" {...field} />
                 </FormControl>
-                <FormMessage className="mt-2" />
+                <FormMessage />
               </FormItem>
             )}
           />
+
+          {isVerifier && (
+            <>
+              <FormField
+                control={form.control}
+                name="studentName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Student Full Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John Doe" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="courseName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Course / Program Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Advanced Blockchain Development"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
+
           <Button
             type="submit"
-            className="self-end"
+            className="w-full"
             disabled={status === "verifying"}
           >
             {status === "verifying" ? (
