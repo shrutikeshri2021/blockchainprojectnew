@@ -75,11 +75,6 @@ export function VerifyCertificateForm({
     if (certificate) {
       setVerifiedCertificate(certificate);
       setStatus("found");
-      toast({
-        variant: "default",
-        title: "✅ On-chain Record Found",
-        description: "Certificate details have been successfully verified.",
-      });
     } else {
       setStatus("not_found");
       toast({
