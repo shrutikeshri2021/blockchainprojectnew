@@ -16,18 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { IssueCertificateForm } from "@/components/issue-certificate-form";
 import { VerifyCertificateForm } from "@/components/verify-certificate-form";
 import type { Certificate } from "@/types/certificate";
@@ -136,27 +124,6 @@ export default function CertificatePage() {
     });
   };
 
-  const handleClearAllCertificates = () => {
-    try {
-      setCertificates(new Map());
-      setIdToHashMap(new Map());
-      window.localStorage.removeItem("certchain_certificates");
-      window.localStorage.removeItem("certchain_id_to_hash_map");
-      toast({
-        title: "💥 All Data Cleared",
-        description:
-          "The simulated blockchain has been reset. You can now issue new certificates.",
-      });
-    } catch (error) {
-      console.error("Failed to clear data from localStorage", error);
-      toast({
-        variant: "destructive",
-        title: "Clear Failed",
-        description: "Could not remove data from local storage.",
-      });
-    }
-  };
-
   const AdminPanel = () => (
     <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
@@ -241,38 +208,6 @@ export default function CertificatePage() {
             ))}
           </div>
         )}
-      </CardContent>
-      <Separator className="my-6" />
-      <CardHeader>
-        <CardTitle>🚨 Danger Zone</CardTitle>
-        <CardDescription>
-          Permanently delete all certificate data from the simulation.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive">
-              <AlertTriangle className="mr-2 h-4 w-4" />
-              Clear All Certificates
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete all
-                issued certificate records from your browser's local storage.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleClearAllCertificates}>
-                Yes, delete everything
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </CardContent>
     </Card>
   );
