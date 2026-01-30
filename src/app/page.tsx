@@ -92,12 +92,12 @@ export default function CertificatePage() {
   const handleIssueCertificate = (
     hash: string,
     certificateId: string,
-    data: Certificate,
-    file: File
+    data: Certificate
   ) => {
     setCertificates((prevCerts) => new Map(prevCerts).set(hash, data));
     setIdToHashMap((prevMap) => new Map(prevMap).set(certificateId, hash));
-    setIpfsFiles((prevFiles) => new Map(prevFiles).set(data.ipfsHash, file));
+    // Since we removed the file upload, we can't store the file for download.
+    // setIpfsFiles((prevFiles) => new Map(prevFiles).set(data.ipfsHash, file));
   };
 
   const handleRevokeCertificate = (certificateId: string) => {
@@ -129,8 +129,8 @@ export default function CertificatePage() {
       <CardHeader>
         <CardTitle>🎓 Issue New Certificate</CardTitle>
         <CardDescription>
-          Fill in the details, upload the certificate PDF, and issue it to the
-          blockchain. A SHA-256 hash will be generated for authenticity.
+          Fill in the details and issue it to the blockchain. A simulated
+          SHA-256 hash will be generated for authenticity verification.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -188,9 +188,9 @@ export default function CertificatePage() {
                       {cert.transactionHash}
                     </p>
                   </div>
-                   <div className="break-all">
+                  <div className="break-all">
                     <p className="font-semibold">SHA-256 File Hash</p>
-                    <p className="font-mono text-xs">
+                    <p className="font-mono text-xs p-2 rounded-md bg-muted text-accent mt-1">
                       {cert.fileHash}
                     </p>
                   </div>
@@ -215,7 +215,7 @@ export default function CertificatePage() {
         <CardDescription>
           {userRole === "student"
             ? "Enter your Certificate ID to look up its status and verify its authenticity."
-            : "Enter the Certificate ID to verify its authenticity on the blockchain."}
+            : "Enter the Certificate ID and upload the document to verify its authenticity on the blockchain."}
         </CardDescription>
       </CardHeader>
       <CardContent>

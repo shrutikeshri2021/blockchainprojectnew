@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +18,6 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import React from "react";
-import { generateSha256 } from "@/lib/crypto";
 
 const formSchema = z.object({
   certificateId: z
@@ -30,25 +29,13 @@ const formSchema = z.object({
   courseName: z
     .string()
     .min(5, { message: "Course name must be at least 5 characters." }),
-  certificateFile: z
-    .any()
-    .refine(
-      (files) => typeof window === "undefined" || files?.length === 1,
-      "Certificate PDF is required."
-    )
-    .refine(
-      (files) =>
-        typeof window === "undefined" || files?.[0]?.type === "application/pdf",
-      "Must be a PDF file."
-    ),
 });
 
 type IssueCertificateFormProps = {
   onCertificateIssued: (
     hash: string,
     certificateId: string,
-    data: Certificate,
-    file: File
+    data: Certificate
   ) => void;
 };
 
@@ -69,15 +56,18 @@ export function IssueCertificateForm({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    const certificateFile = values.certificateFile[0] as File;
 
     try {
       toast({
         title: "Processing Certificate...",
-        description: "Generating hash and simulating blockchain transaction.",
+        description: "Simulating blockchain transaction.",
       });
-      // 1. Generate SHA-256 Hash from the actual file
-      const fileHash = await generateSha256(certificateFile);
+      // 1. Simulate SHA-256 Hash generation
+      const fileHash =
+        "0x" +
+        [...Array(64)]
+          .map(() => Math.floor(Math.random() * 16).toString(16))
+          .join("");
 
       // 2. Simulate transaction hash generation
       const transactionHash =
@@ -108,12 +98,11 @@ export function IssueCertificateForm({
         issuingInstitution: "Tech University",
       };
 
-      // 4. "Send to blockchain" (and pass file to parent for simulation)
+      // 4. "Send to blockchain"
       onCertificateIssued(
         transactionHash,
         values.certificateId,
-        certificateData,
-        certificateFile
+        certificateData
       );
 
       form.reset();
@@ -126,7 +115,7 @@ export function IssueCertificateForm({
               Transaction sent to the blockchain for confirmation.
             </p>
             <p className="text-white mt-2 text-xs break-all">
-              File Hash (Authenticity):{" "}
+              Simulated File Hash (Authenticity):{" "}
               <span className="font-mono text-green-400">{fileHash}</span>
             </p>
           </div>
@@ -192,28 +181,6 @@ export function IssueCertificateForm({
                   placeholder="Advanced Blockchain Development"
                   {...field}
                   disabled={isSubmitting}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="certificateFile"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                <div className="flex items-center gap-2">
-                  <Upload /> Original Certificate Document (PDF)
-                </div>
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="file"
-                  accept="application/pdf"
-                  disabled={isSubmitting}
-                  onChange={(e) => field.onChange(e.target.files)}
                 />
               </FormControl>
               <FormMessage />
