@@ -140,7 +140,7 @@ export function VerifyCertificateForm({
         return <DigitalCertificate certificate={verifiedCertificate} />;
       case "not_found":
         return (
-          <Card className="mt-6 border-destructive bg-destructive/10">
+          <Card className="mt-6 border-destructive bg-destructive/10 animate-in fade-in-0">
             <CardHeader className="flex-row items-center gap-4">
               <XCircle className="h-8 w-8 text-destructive" />
               <div>

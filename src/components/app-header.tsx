@@ -26,7 +26,7 @@ export function AppHeader({ userRole, onRoleChange }: AppHeaderProps) {
   const CurrentRoleIcon = roleDisplay[userRole].icon;
 
   return (
-    <header className="border-b bg-card">
+    <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-40 transition-shadow duration-300">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <div className="flex items-center gap-3">
           <Award className="h-8 w-8 text-primary" />

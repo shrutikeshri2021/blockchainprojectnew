@@ -131,7 +131,7 @@ export default function CertificatePage() {
   };
 
   const AdminPanel = () => (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full max-w-2xl mx-auto shadow-xl">
       <CardHeader>
         <CardTitle>🎓 Issue New Certificate</CardTitle>
         <CardDescription>
@@ -174,7 +174,7 @@ export default function CertificatePage() {
               <Dialog key={cert.transactionHash}>
                 <DialogTrigger asChild>
                   <Card
-                    className={`cursor-pointer transition-shadow hover:shadow-md ${
+                    className={`cursor-pointer hover:shadow-xl hover:-translate-y-1 ${
                       cert.revoked ? "bg-destructive/10 border-destructive" : ""
                     }`}
                   >
@@ -225,7 +225,7 @@ export default function CertificatePage() {
   );
 
   const VerificationPortal = () => (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full max-w-2xl mx-auto shadow-xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {userRole === "student" ? <KeyRound /> : <Shield />}
@@ -250,8 +250,8 @@ export default function CertificatePage() {
         <CardFooter className="text-xs text-muted-foreground bg-muted p-4">
           <Info className="h-4 w-4 mr-2 shrink-0" />
           <p>
-            This system verifies the on-chain record for a given Certificate ID, Student Name, and Course.
-            All fields must match the original record.
+            This system verifies the on-chain record for a given Certificate ID.
+            For a match, all fields must correspond to the original record.
           </p>
         </CardFooter>
       )}
@@ -262,7 +262,7 @@ export default function CertificatePage() {
     <>
       <AppHeader userRole={userRole} onRoleChange={handleRoleChange} />
       <div className="container mx-auto px-4 py-8 md:py-12">
-        <div className="text-center mb-12">
+        <div className="text-center mb-12 animate-in fade-in-0 zoom-in-95 duration-500">
           <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight text-primary">
             Trust, Verified on the Blockchain
           </h1>
@@ -273,7 +273,10 @@ export default function CertificatePage() {
           </p>
         </div>
 
-        {userRole === "admin" ? <AdminPanel /> : <VerificationPortal />}
+        <div key={userRole} className="animate-in fade-in-0 slide-in-from-bottom-4 duration-500">
+            {userRole === "admin" ? <AdminPanel /> : <VerificationPortal />}
+        </div>
+
 
         {userRole !== "admin" && (
           <div className="w-full max-w-2xl mx-auto mt-6">

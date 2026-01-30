@@ -62,7 +62,7 @@ export function DigitalCertificate({
   };
 
   return (
-    <div className="mt-8 flex flex-col items-center">
+    <div className="mt-8 flex flex-col items-center animate-in fade-in zoom-in-95 duration-500">
       <div
         ref={certificateRef}
         className={cn(
