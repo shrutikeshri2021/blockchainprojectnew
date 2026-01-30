@@ -8,7 +8,6 @@ import {
   Search,
   XCircle,
   Share2,
-  Download,
   Loader2,
   Terminal,
 } from "lucide-react";
@@ -50,7 +49,6 @@ const formSchema = z.object({
 type VerifyCertificateFormProps = {
   certificates: Map<string, Certificate>;
   idToHashMap: Map<string, string>;
-  ipfsFiles: Map<string, File>;
   role: "student" | "verifier";
 };
 
@@ -59,7 +57,6 @@ type VerificationStatus = "idle" | "verifying" | "found" | "not_found";
 export function VerifyCertificateForm({
   certificates,
   idToHashMap,
-  ipfsFiles,
   role,
 }: VerifyCertificateFormProps) {
   const [status, setStatus] = useState<VerificationStatus>("idle");
@@ -76,27 +73,6 @@ export function VerifyCertificateForm({
     resolver: zodResolver(formSchema),
     defaultValues: { certificateId: "" },
   });
-
-  const handleDownload = (ipfsHash: string) => {
-    const file = ipfsFiles.get(ipfsHash);
-    if (file) {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } else {
-      toast({
-        variant: "destructive",
-        title: "Download Failed",
-        description:
-          "The original file could not be found in this simulation. It may have been created in a previous session.",
-      });
-    }
-  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
@@ -236,15 +212,6 @@ export function VerifyCertificateForm({
                   </p>
                 </div>
               )}
-              <Button
-                className="w-full"
-                variant="secondary"
-                onClick={() => handleDownload(verifiedCertificate.ipfsHash)}
-                disabled
-              >
-                <Download className="mr-2" /> View/Download Original from IPFS
-                (Disabled)
-              </Button>
             </CardContent>
             <CardFooter className="bg-muted px-6 py-3">
               <p className="text-xs text-muted-foreground break-all">

@@ -34,8 +34,6 @@ export default function CertificatePage() {
   const [idToHashMap, setIdToHashMap] = useState<Map<string, string>>(
     new Map()
   );
-  // In-memory "IPFS" for storing uploaded files for the simulation
-  const [ipfsFiles, setIpfsFiles] = useState<Map<string, File>>(new Map());
   const [userRole, setUserRole] = useState<UserRole>("verifier");
   const { toast } = useToast();
 
@@ -92,12 +90,10 @@ export default function CertificatePage() {
   const handleIssueCertificate = (
     hash: string,
     certificateId: string,
-    data: Certificate,
-    file: File
+    data: Certificate
   ) => {
     setCertificates((prevCerts) => new Map(prevCerts).set(hash, data));
     setIdToHashMap((prevMap) => new Map(prevMap).set(certificateId, hash));
-    setIpfsFiles((prevFiles) => new Map(prevFiles).set(data.ipfsHash, file));
   };
 
   const handleRevokeCertificate = (certificateId: string, reason: string) => {
@@ -235,7 +231,6 @@ export default function CertificatePage() {
         <VerifyCertificateForm
           certificates={certificates}
           idToHashMap={idToHashMap}
-          ipfsFiles={ipfsFiles}
           role={userRole}
         />
       </CardContent>
