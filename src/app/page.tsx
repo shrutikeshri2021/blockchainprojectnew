@@ -273,7 +273,7 @@ export default function CertificatePage() {
                           </Card>
                         </DialogTrigger>
                         <DialogContent className="max-w-5xl w-full p-0 border-0 sm:rounded-lg">
-                          <DigitalCertificate certificate={cert} />
+                          <DigitalCertificate certificate={cert} showQrCode={true} />
                         </DialogContent>
                       </Dialog>
                     ))}

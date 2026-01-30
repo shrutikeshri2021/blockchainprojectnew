@@ -11,6 +11,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { format } from "date-fns";
+import QRCode from "react-qr-code";
 
 import type { Certificate } from "@/types/certificate";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,10 @@ import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
 export function DigitalCertificate({
   certificate,
+  showQrCode = false,
 }: {
   certificate: Certificate;
+  showQrCode?: boolean;
 }) {
   const certificateRef = useRef<HTMLDivElement>(null);
   const certificateBg = PlaceHolderImages.find(
@@ -123,6 +126,11 @@ export function DigitalCertificate({
                 <p className="text-xs text-muted-foreground">Lead Instructor</p>
               </div>
               <div className="text-center w-1/2">
+                {showQrCode && (
+                  <div className="bg-white p-1 rounded-sm inline-block mb-4">
+                    <QRCode value={certificate.certificateId} size={64} />
+                  </div>
+                )}
                 <p className="text-sm font-semibold">
                   Issued On: {format(new Date(certificate.issueDate), "PPP")}
                 </p>
