@@ -167,7 +167,7 @@ export function VerifyCertificateForm({
             name="certificateId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Unique Certificate ID</FormLabel>
+                <FormLabel>🆔 Unique Certificate ID</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="e.g., 12345"
@@ -187,7 +187,7 @@ export function VerifyCertificateForm({
                 name="studentName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Student Full Name</FormLabel>
+                    <FormLabel>👤 Student Full Name</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="John Doe"
@@ -204,7 +204,7 @@ export function VerifyCertificateForm({
                 name="courseName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Course / Program Name</FormLabel>
+                    <FormLabel>🎓 Course / Program Name</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Advanced Blockchain Development"

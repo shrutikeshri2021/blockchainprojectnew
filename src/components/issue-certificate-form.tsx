@@ -170,7 +170,7 @@ export function IssueCertificateForm({
           name="certificateId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Unique Certificate ID</FormLabel>
+              <FormLabel>🆔 Unique Certificate ID</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g., 12345"
@@ -187,7 +187,7 @@ export function IssueCertificateForm({
           name="studentName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Student Full Name</FormLabel>
+              <FormLabel>👤 Student Full Name</FormLabel>
               <FormControl>
                 <Input
                   placeholder="John Doe"
@@ -204,7 +204,7 @@ export function IssueCertificateForm({
           name="courseName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Course / Program Name</FormLabel>
+              <FormLabel>🎓 Course / Program Name</FormLabel>
               <FormControl>
                 <Input
                   placeholder="Advanced Blockchain Development"
@@ -221,7 +221,7 @@ export function IssueCertificateForm({
           name="issueDate"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Issue Date</FormLabel>
+              <FormLabel>📅 Issue Date</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>

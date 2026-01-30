@@ -52,7 +52,7 @@ export function RevokeCertificateForm({
           name="certificateId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Enter Certificate ID to revoke</FormLabel>
+              <FormLabel>🆔 Enter Certificate ID to revoke</FormLabel>
               <FormControl>
                 <Input placeholder="e.g., 12345" {...field} />
               </FormControl>
