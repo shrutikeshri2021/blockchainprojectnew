@@ -329,13 +329,11 @@ export default function CertificatePage() {
 
       <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="text-center mb-12 animate-in fade-in-0 zoom-in-95 duration-500">
-          <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight text-primary">
-            Trust, Verified on the Blockchain
+          <h1 className="font-headline text-6xl md:text-8xl font-bold tracking-tight text-primary">
+            CertifyX
           </h1>
           <p className="mt-4 text-lg text-muted-foreground max-w-3xl mx-auto">
-            CertifyX provides a tamper-proof solution for certificate issuance
-            and verification using smart contracts and IPFS, eliminating fraud
-            and ensuring authenticity.
+            Decentralized Certificate Issuance and Verification.
           </p>
         </div>
 
