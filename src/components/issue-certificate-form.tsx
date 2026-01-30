@@ -17,7 +17,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
-import { generateSha256 } from "@/lib/crypto";
 import React from "react";
 
 const formSchema = z.object({
@@ -30,9 +29,6 @@ const formSchema = z.object({
   courseName: z
     .string()
     .min(5, { message: "Course name must be at least 5 characters." }),
-  certificateFile: z
-    .any()
-    .refine((files) => files?.length === 1, "Certificate file is required."),
 });
 
 type IssueCertificateFormProps = {
@@ -58,31 +54,20 @@ export function IssueCertificateForm({
     },
   });
 
-  // Since react-hook-form doesn't play nicely with file inputs out of the box,
-  // we create a ref for the file input to pass to the form registration.
-  const fileRef = form.register("certificateFile");
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    const certificateFile = values.certificateFile[0];
-
-    if (!certificateFile) {
-      toast({
-        variant: "destructive",
-        title: "File Error",
-        description: "Please select a certificate file to upload.",
-      });
-      setIsSubmitting(false);
-      return;
-    }
 
     try {
       toast({
         title: "Processing Certificate...",
-        description: "Generating SHA-256 hash for the file.",
+        description: "Simulating blockchain transaction.",
       });
-      // 1. Generate SHA-256 Hash
-      const fileHash = await generateSha256(certificateFile);
+      // 1. Simulate SHA-256 Hash generation
+      const fileHash =
+        "0x" +
+        [...Array(64)]
+          .map(() => Math.floor(Math.random() * 16).toString(16))
+          .join("");
 
       // 2. Simulate transaction hash generation
       const transactionHash =
@@ -124,18 +109,18 @@ export function IssueCertificateForm({
               Transaction sent to the blockchain for confirmation.
             </p>
             <p className="text-white mt-2 text-xs break-all">
-              File Hash (SHA-256):{" "}
+              File Hash (Simulated):{" "}
               <span className="font-mono text-green-400">{fileHash}</span>
             </p>
           </div>
         ),
       });
     } catch (error) {
-      console.error("Hashing failed", error);
+      console.error("Issuance failed", error);
       toast({
         variant: "destructive",
-        title: "Hashing Failed",
-        description: "Could not generate a hash for the selected file.",
+        title: "Issuance Failed",
+        description: "Could not issue the certificate.",
       });
     } finally {
       setIsSubmitting(false);
@@ -181,24 +166,6 @@ export function IssueCertificateForm({
                 <Input
                   placeholder="Advanced Blockchain Development"
                   {...field}
-                  disabled={isSubmitting}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="certificateFile"
-          render={() => (
-            <FormItem>
-              <FormLabel>Certificate Document (PDF)</FormLabel>
-              <FormControl>
-                <Input
-                  type="file"
-                  accept="application/pdf"
-                  {...fileRef}
                   disabled={isSubmitting}
                 />
               </FormControl>

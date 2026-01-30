@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Image from "next/image";
 import { format } from "date-fns";
+import React from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -44,13 +45,20 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Separator } from "./ui/separator";
 import { generateSha256 } from "@/lib/crypto";
 
+const fileSchema = z
+  .any()
+  .refine((files) => files?.length === 1, "Certificate file is required.");
+
 const studentSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
+  certificateFile: fileSchema,
 });
 
 const verifierSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
+  certificateFile: fileSchema,
 });
+
 
 type VerifyCertificateFormProps = {
   certificates: Map<string, Certificate>;
@@ -85,66 +93,64 @@ export function VerifyCertificateForm({
     defaultValues: { certificateId: "" },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  const fileRef = form.register("certificateFile");
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
     setVerifiedCertificate(null);
     setHashStatus("idle");
+    const certificateFile = values.certificateFile[0];
 
-    setTimeout(() => {
-      const hash = idToHashMap.get(values.certificateId);
-      const certificate = hash ? certificates.get(hash) : undefined;
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
 
-      if (certificate) {
-        setVerifiedCertificate(certificate);
-        setStatus("found");
-      } else {
-        setStatus("not_found");
+    const hash = idToHashMap.get(values.certificateId);
+    const certificate = hash ? certificates.get(hash) : undefined;
+
+    if (certificate) {
+      setVerifiedCertificate(certificate);
+      setStatus("found");
+
+      // Immediately start hash check
+      setHashStatus("checking");
+      try {
+        const calculatedHash = await generateSha256(certificateFile);
+        if (calculatedHash === certificate.fileHash) {
+          setHashStatus("match");
+          toast({
+            title: "Authenticity Verified",
+            description: "The certificate file is authentic and untampered.",
+            className: "bg-green-600 text-white",
+          });
+        } else {
+          setHashStatus("mismatch");
+          toast({
+            variant: "destructive",
+            title: "Authenticity Check Failed",
+            description:
+              "Warning: The uploaded file's hash does not match the on-chain record.",
+          });
+        }
+      } catch (error) {
+        setHashStatus("idle");
         toast({
           variant: "destructive",
-          title: "Verification Failed",
-          description: "No certificate found with the provided ID.",
+          title: "Error",
+          description: "Could not process the certificate file.",
         });
       }
-    }, 500);
-  }
-
-  const handleFileVerification = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file || !verifiedCertificate) return;
-
-    setHashStatus("checking");
-    try {
-      const calculatedHash = await generateSha256(file);
-      if (calculatedHash === verifiedCertificate.fileHash) {
-        setHashStatus("match");
-        toast({
-          title: "Authenticity Verified",
-          description: "The certificate file is authentic and untampered.",
-          className: "bg-green-600 text-white",
-        });
-      } else {
-        setHashStatus("mismatch");
-        toast({
-          variant: "destructive",
-          title: "Authenticity Check Failed",
-          description:
-            "Warning: The certificate file has been altered or replaced.",
-        });
-      }
-    } catch (error) {
-      setHashStatus("idle");
+    } else {
+      setStatus("not_found");
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Could not process the certificate file.",
+        title: "Verification Failed",
+        description: "No certificate found with the provided ID.",
       });
     }
-  };
+  }
 
   const renderAuthenticityCheck = () => {
-    if (!verifiedCertificate) return null;
+    if (status !== 'found' || !verifiedCertificate) return null;
 
     let content;
     switch (hashStatus) {
@@ -163,7 +169,7 @@ export function VerifyCertificateForm({
           <div className="flex items-center gap-2 text-destructive">
             <ShieldAlert className="h-5 w-5" />
             <span className="font-semibold">
-              ⚠️ Warning: Certificate file has been altered or replaced
+              ⚠️ Warning: File hash does not match on-chain record.
             </span>
           </div>
         );
@@ -177,12 +183,7 @@ export function VerifyCertificateForm({
         );
         break;
       default:
-        content = (
-          <p className="text-sm text-muted-foreground">
-            To verify the authenticity of the document, please upload the
-            certificate file you received.
-          </p>
-        );
+        return null;
     }
 
     return (
@@ -191,13 +192,6 @@ export function VerifyCertificateForm({
           <FileCheck2 className="text-primary" /> Authenticity Verification
         </h4>
         {content}
-        <Input
-          id="authenticity-check"
-          type="file"
-          accept="application/pdf"
-          onChange={handleFileVerification}
-          disabled={hashStatus === "checking"}
-        />
       </div>
     );
   };
@@ -356,6 +350,25 @@ export function VerifyCertificateForm({
             )}
           />
 
+          <FormField
+            control={form.control}
+            name="certificateFile"
+            render={() => (
+              <FormItem>
+                <FormLabel>Certificate Document (PDF)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="file"
+                    accept="application/pdf"
+                    {...fileRef}
+                    disabled={status === "verifying"}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <Button
             type="submit"
             className="w-full"
@@ -363,11 +376,11 @@ export function VerifyCertificateForm({
           >
             {status === "verifying" ? (
               <>
-                <Loader2 className="mr-2 animate-spin" /> Searching Blockchain...
+                <Loader2 className="mr-2 animate-spin" /> Searching & Verifying...
               </>
             ) : (
               <>
-                <Search className="mr-2" /> Find Certificate Record
+                <Search className="mr-2" /> Verify Certificate
               </>
             )}
           </Button>
