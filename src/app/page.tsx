@@ -46,11 +46,11 @@ export default function CertificatePage() {
   // Load data from localStorage on initial client render
   useEffect(() => {
     try {
-      const savedCerts = window.localStorage.getItem("certchain_certificates");
+      const savedCerts = window.localStorage.getItem("certifyx_certificates");
       if (savedCerts) {
         setCertificates(new Map(JSON.parse(savedCerts)));
       }
-      const savedIdMap = window.localStorage.getItem("certchain_id_to_hash_map");
+      const savedIdMap = window.localStorage.getItem("certifyx_id_to_hash_map");
       if (savedIdMap) {
         setIdToHashMap(new Map(JSON.parse(savedIdMap)));
       }
@@ -63,7 +63,7 @@ export default function CertificatePage() {
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        "certchain_certificates",
+        "certifyx_certificates",
         JSON.stringify(Array.from(certificates.entries()))
       );
     } catch (error) {
@@ -75,7 +75,7 @@ export default function CertificatePage() {
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        "certchain_id_to_hash_map",
+        "certifyx_id_to_hash_map",
         JSON.stringify(Array.from(idToHashMap.entries()))
       );
     } catch (error) {
@@ -267,7 +267,7 @@ export default function CertificatePage() {
             Trust, Verified on the Blockchain
           </h1>
           <p className="mt-4 text-lg text-muted-foreground max-w-3xl mx-auto">
-            CertChain provides a tamper-proof solution for certificate issuance
+            CertifyX provides a tamper-proof solution for certificate issuance
             and verification using smart contracts and IPFS, eliminating fraud
             and ensuring authenticity.
           </p>

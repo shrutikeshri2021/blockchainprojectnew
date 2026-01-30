@@ -31,7 +31,7 @@ export function AppHeader({ userRole, onRoleChange }: AppHeaderProps) {
         <div className="flex items-center gap-3">
           <Award className="h-8 w-8 text-primary" />
           <h1 className="font-headline text-2xl font-bold text-primary">
-            CertChain
+            CertifyX
           </h1>
         </div>
         <DropdownMenu>

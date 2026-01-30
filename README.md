@@ -1,10 +1,10 @@
-# CertChain: Decentralized Certificate Issuance and Verification
+# CertifyX: Decentralized Certificate Issuance and Verification
 
 ## 1. About The Project
 
-CertChain is a modern, secure, and transparent platform for issuing, verifying, and managing digital certificates. It addresses the significant flaws of traditional paper and digital certificates, which are easily forged, difficult to verify, and cumbersome to manage.
+CertifyX is a modern, secure, and transparent platform for issuing, verifying, and managing digital certificates. It addresses the significant flaws of traditional paper and digital certificates, which are easily forged, difficult to verify, and cumbersome to manage.
 
-This application provides a robust user interface and workflow simulation for a blockchain-based system. By leveraging cryptographic principles (simulated in this version), CertChain creates a single source of truth for academic and professional credentials, making them tamper-proof and instantly verifiable by anyone, anywhere.
+This application provides a robust user interface and workflow simulation for a blockchain-based system. By leveraging cryptographic principles (simulated in this version), CertifyX creates a single source of truth for academic and professional credentials, making them tamper-proof and instantly verifiable by anyone, anywhere.
 
 ---
 
@@ -16,7 +16,7 @@ Most digital certificate systems link to a file, often stored on a decentralized
 
 ## 3. The Solution: SHA-256 for Authenticity
 
-CertChain solves this by adding a second layer of security: a **SHA-256 hash**.
+CertifyX solves this by adding a second layer of security: a **SHA-256 hash**.
 
 | Hash Type | Purpose | What it Guarantees |
 | :--- | :--- | :--- |
@@ -51,7 +51,7 @@ The application supports three distinct user roles, each with a specific functio
 
 ## 5. How It's Different From Traditional Certificates
 
-| Feature | Normal Certificate (Paper/PDF) | CertChain (Simulated Blockchain) |
+| Feature | Normal Certificate (Paper/PDF) | CertifyX (Simulated Blockchain) |
 | :--- | :--- | :--- |
 | **Verification** | Slow & Manual. Requires contacting the issuer. | **Instant & Automated.** Anyone can verify it against the public ledger. |
 | **Authenticity** | **Easily Forged.** Can be edited with Photoshop or faked entirely. | **Cryptographically Tamper-Proof.** Secured by an on-chain SHA-256 hash. Any change invalidates the certificate. |
@@ -123,4 +123,4 @@ To run this project locally, follow these steps:
 
 3.  **View the Application:**
     *   Open your web browser and navigate to `http://localhost:9002`.
-    *   The CertChain application should now be running.
+    *   The CertifyX application should now be running.
