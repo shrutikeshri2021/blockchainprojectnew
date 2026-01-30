@@ -7,6 +7,8 @@ import {
   KeyRound,
   Shield,
   Info,
+  Award,
+  User,
 } from "lucide-react";
 import {
   Card,
@@ -19,7 +21,6 @@ import {
 import { IssueCertificateForm } from "@/components/issue-certificate-form";
 import { VerifyCertificateForm } from "@/components/verify-certificate-form";
 import type { Certificate } from "@/types/certificate";
-import { AppHeader } from "@/components/app-header";
 import { useToast } from "@/hooks/use-toast";
 import { RevokeCertificateForm } from "@/components/revoke-certificate-form";
 import { Separator } from "@/components/ui/separator";
@@ -30,8 +31,27 @@ import {
   DialogContent,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 type UserRole = "verifier" | "student" | "admin";
+
+const roleConfig = {
+  admin: {
+    icon: KeyRound,
+    title: "Admin / Issuer",
+    description: "Issue and revoke certificates.",
+  },
+  student: {
+    icon: User,
+    title: "Student",
+    description: "View and verify your certificate.",
+  },
+  verifier: {
+    icon: Shield,
+    title: "Public Verifier",
+    description: "Verify a certificate's authenticity.",
+  },
+};
 
 export default function CertificatePage() {
   const [certificates, setCertificates] = useState<Map<string, Certificate>>(
@@ -258,9 +278,54 @@ export default function CertificatePage() {
     </Card>
   );
 
+  const RoleSelectionCard = ({ role }: { role: UserRole }) => {
+    const { icon: Icon, title, description } = roleConfig[role];
+    const isSelected = userRole === role;
+
+    return (
+      <Card
+        onClick={() => handleRoleChange(role)}
+        className={cn(
+          "cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1",
+          isSelected
+            ? "border-primary bg-primary/5 shadow-2xl"
+            : "bg-card hover:bg-muted"
+        )}
+      >
+        <CardHeader className="items-center text-center">
+          <div
+            className={cn(
+              "rounded-full p-4 mb-3 transition-colors",
+              isSelected ? "bg-primary/10" : "bg-muted"
+            )}
+          >
+            <Icon
+              className={cn(
+                "h-10 w-10 transition-colors",
+                isSelected ? "text-primary" : "text-muted-foreground"
+              )}
+            />
+          </div>
+          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  };
+
   return (
     <>
-      <AppHeader userRole={userRole} onRoleChange={handleRoleChange} />
+      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-40 transition-shadow duration-300">
+        <div className="container mx-auto flex h-16 items-center justify-between px-4">
+          <div className="flex items-center gap-3">
+            <Award className="h-8 w-8 text-primary" />
+            <h1 className="font-headline text-2xl font-bold text-primary">
+              CertifyX
+            </h1>
+          </div>
+        </div>
+      </header>
+
       <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="text-center mb-12 animate-in fade-in-0 zoom-in-95 duration-500">
           <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight text-primary">
@@ -273,10 +338,23 @@ export default function CertificatePage() {
           </p>
         </div>
 
-        <div key={userRole} className="animate-in fade-in-0 slide-in-from-bottom-4 duration-500">
-            {userRole === "admin" ? <AdminPanel /> : <VerificationPortal />}
+        <div className="mb-12 animate-in fade-in-0 duration-500 delay-150">
+          <h2 className="text-center text-2xl font-bold text-foreground mb-6">
+            Select Your Role
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            <RoleSelectionCard role="admin" />
+            <RoleSelectionCard role="student" />
+            <RoleSelectionCard role="verifier" />
+          </div>
         </div>
 
+        <div
+          key={userRole}
+          className="animate-in fade-in-0 slide-in-from-bottom-4 duration-500"
+        >
+          {userRole === "admin" ? <AdminPanel /> : <VerificationPortal />}
+        </div>
 
         {userRole !== "admin" && (
           <div className="w-full max-w-2xl mx-auto mt-6">
