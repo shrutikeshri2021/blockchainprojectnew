@@ -13,11 +13,15 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import React from "react";
+import { generateSha256 } from "@/lib/crypto";
+
+const ACCEPTED_FILE_TYPES = ["application/pdf"];
 
 const formSchema = z.object({
   certificateId: z
@@ -29,18 +33,28 @@ const formSchema = z.object({
   courseName: z
     .string()
     .min(5, { message: "Course name must be at least 5 characters." }),
+  certificateFile: z
+    .any()
+    .refine((files) => files?.length === 1, "Certificate PDF is required.")
+    .refine(
+      (files) => ACCEPTED_FILE_TYPES.includes(files?.[0]?.type),
+      "Only .pdf files are accepted."
+    ),
 });
 
 type IssueCertificateFormProps = {
   onCertificateIssued: (
     hash: string,
     certificateId: string,
-    data: Certificate
+    data: Certificate,
+    file: File
   ) => void;
+  idToHashMap: Map<string, string>;
 };
 
 export function IssueCertificateForm({
   onCertificateIssued,
+  idToHashMap,
 }: IssueCertificateFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -51,23 +65,36 @@ export function IssueCertificateForm({
       certificateId: "",
       studentName: "",
       courseName: "",
+      certificateFile: undefined,
     },
   });
 
+  const fileRef = form.register("certificateFile");
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
+    
+    if (idToHashMap.has(values.certificateId)) {
+      toast({
+        variant: "destructive",
+        title: "Issuance Failed",
+        description:
+          "A certificate with this ID already exists. Please use a unique ID.",
+      });
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
+      const certificateFile = values.certificateFile[0] as File;
+
       toast({
         title: "Processing Certificate...",
-        description: "Simulating blockchain transaction.",
+        description: "Generating SHA-256 hash and simulating transaction.",
       });
-      // 1. Simulate SHA-256 Hash generation
-      const fileHash =
-        "0x" +
-        [...Array(64)]
-          .map(() => Math.floor(Math.random() * 16).toString(16))
-          .join("");
+
+      // 1. Generate SHA-256 Hash from the file
+      const fileHash = await generateSha256(certificateFile);
 
       // 2. Simulate transaction hash generation
       const transactionHash =
@@ -91,7 +118,7 @@ export function IssueCertificateForm({
         certificateId: values.certificateId,
         studentName: values.studentName,
         courseName: values.courseName,
-        fileHash: fileHash,
+        fileHash: fileHash, // Store the real SHA-256 hash
         issueDate: new Date().toISOString(),
         transactionHash: transactionHash,
         ipfsHash: ipfsHash,
@@ -102,7 +129,8 @@ export function IssueCertificateForm({
       onCertificateIssued(
         transactionHash,
         values.certificateId,
-        certificateData
+        certificateData,
+        certificateFile
       );
 
       form.reset();
@@ -115,7 +143,7 @@ export function IssueCertificateForm({
               Transaction sent to the blockchain for confirmation.
             </p>
             <p className="text-white mt-2 text-xs break-all">
-              Simulated File Hash (Authenticity):{" "}
+              File Hash (Authenticity):{" "}
               <span className="font-mono text-green-400">{fileHash}</span>
             </p>
           </div>
@@ -126,7 +154,8 @@ export function IssueCertificateForm({
       toast({
         variant: "destructive",
         title: "Issuance Failed",
-        description: "Could not issue the certificate.",
+        description:
+          error instanceof Error ? error.message : "Could not issue the certificate.",
       });
     } finally {
       setIsSubmitting(false);
@@ -183,6 +212,28 @@ export function IssueCertificateForm({
                   disabled={isSubmitting}
                 />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="certificateFile"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Original Certificate Document (PDF)</FormLabel>
+              <FormControl>
+                <Input
+                  type="file"
+                  accept=".pdf"
+                  {...fileRef}
+                  disabled={isSubmitting}
+                />
+              </FormControl>
+              <FormDescription>
+                This file will be hashed for authenticity and made available for
+                download.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

@@ -92,10 +92,12 @@ export default function CertificatePage() {
   const handleIssueCertificate = (
     hash: string,
     certificateId: string,
-    data: Certificate
+    data: Certificate,
+    file: File
   ) => {
     setCertificates((prevCerts) => new Map(prevCerts).set(hash, data));
     setIdToHashMap((prevMap) => new Map(prevMap).set(certificateId, hash));
+    setIpfsFiles((prevFiles) => new Map(prevFiles).set(data.ipfsHash, file));
   };
 
   const handleRevokeCertificate = (certificateId: string, reason: string) => {
@@ -136,7 +138,10 @@ export default function CertificatePage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <IssueCertificateForm onCertificateIssued={handleIssueCertificate} />
+        <IssueCertificateForm
+          onCertificateIssued={handleIssueCertificate}
+          idToHashMap={idToHashMap}
+        />
       </CardContent>
       <Separator className="my-6" />
       <CardHeader>
