@@ -48,7 +48,10 @@ import { generateSha256 } from "@/lib/crypto";
 // Schema for file upload, only used by verifier
 const fileSchema = z
   .any()
-  .refine((files) => typeof window === 'undefined' || files?.length === 1, "Certificate file is required.");
+  .refine(
+    (files) => typeof window === "undefined" || files?.length === 1,
+    "Certificate file is required."
+  );
 
 // Schema for student - only needs ID
 const studentSchema = z.object({
@@ -61,10 +64,10 @@ const verifierSchema = z.object({
   certificateFile: fileSchema,
 });
 
-
 type VerifyCertificateFormProps = {
   certificates: Map<string, Certificate>;
   idToHashMap: Map<string, string>;
+  ipfsFiles: Map<string, File>;
   role: "student" | "verifier";
 };
 
@@ -74,6 +77,7 @@ type HashComparisonStatus = "idle" | "checking" | "match" | "mismatch";
 export function VerifyCertificateForm({
   certificates,
   idToHashMap,
+  ipfsFiles,
   role,
 }: VerifyCertificateFormProps) {
   const [status, setStatus] = useState<VerificationStatus>("idle");
@@ -95,16 +99,38 @@ export function VerifyCertificateForm({
     defaultValues: { certificateId: "" },
   });
 
+  const handleDownload = (ipfsHash: string) => {
+    const file = ipfsFiles.get(ipfsHash);
+    if (file) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: "The original file could not be found in this simulation. It may have been created in a previous session.",
+      });
+    }
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
     setVerifiedCertificate(null);
     setHashStatus("idle");
-    
+
     // Safely access certificateFile only for verifiers
-    const certificateFile = isVerifier ? (values as z.infer<typeof verifierSchema>).certificateFile[0] : null;
+    const certificateFile = isVerifier
+      ? (values as z.infer<typeof verifierSchema>).certificateFile[0]
+      : null;
 
     // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     const hash = idToHashMap.get(values.certificateId);
     const certificate = hash ? certificates.get(hash) : undefined;
@@ -283,7 +309,9 @@ export function VerifyCertificateForm({
                 </div>
               </div>
               <div className="break-all text-sm">
-                <p className="font-semibold">On-Chain SHA-256 Hash (Authenticity)</p>
+                <p className="font-semibold">
+                  On-Chain SHA-256 Hash (Authenticity)
+                </p>
                 <p className="font-mono text-xs">
                   {verifiedCertificate.fileHash}
                 </p>
@@ -297,13 +325,20 @@ export function VerifyCertificateForm({
                     <Share2 className="text-primary" /> How to Share
                   </h4>
                   <p className="text-sm text-muted-foreground mt-1">
-                    To allow others to verify this certificate, provide them with your Certificate ID ({verifiedCertificate.certificateId}) and the original PDF file you received. They can use the Public Verifier portal.
+                    To allow others to verify this certificate, provide them
+                    with your Certificate ID ({verifiedCertificate.certificateId})
+                    and the original PDF file you received. They can use the
+                    Public Verifier portal.
                   </p>
                 </div>
               )}
-               <Button className="w-full" variant="secondary">
-                  <Download className="mr-2" /> View/Download Original from IPFS
-                </Button>
+              <Button
+                className="w-full"
+                variant="secondary"
+                onClick={() => handleDownload(verifiedCertificate.ipfsHash)}
+              >
+                <Download className="mr-2" /> View/Download Original from IPFS
+              </Button>
             </CardContent>
             <CardFooter className="bg-muted px-6 py-3">
               <p className="text-xs text-muted-foreground break-all">
@@ -341,9 +376,7 @@ export function VerifyCertificateForm({
             name="certificateId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  Enter Certificate ID
-                </FormLabel>
+                <FormLabel>Enter Certificate ID</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="e.g., 12345"
