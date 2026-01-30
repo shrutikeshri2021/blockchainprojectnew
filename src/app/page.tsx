@@ -24,6 +24,12 @@ import { useToast } from "@/hooks/use-toast";
 import { RevokeCertificateForm } from "@/components/revoke-certificate-form";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { DigitalCertificate } from "@/components/digital-certificate";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 type UserRole = "verifier" | "student" | "admin";
 
@@ -153,7 +159,7 @@ export default function CertificatePage() {
       <CardHeader>
         <CardTitle>📜 Issued Certificates Wallet</CardTitle>
         <CardDescription>
-          Browse all certificates issued by your institution.
+          Browse all certificates issued by your institution. Click a certificate to view it.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -165,46 +171,52 @@ export default function CertificatePage() {
         ) : (
           <div className="space-y-4">
             {Array.from(certificates.values()).map((cert) => (
-              <Card
-                key={cert.transactionHash}
-                className={
-                  cert.revoked ? "bg-destructive/10 border-destructive" : ""
-                }
-              >
-                <CardHeader>
-                  <CardTitle className="text-lg flex justify-between items-start">
-                    <span>{cert.studentName}</span>
-                    {cert.revoked && (
-                      <Badge variant="destructive">Revoked</Badge>
-                    )}
-                  </CardTitle>
-                  <CardDescription>{cert.courseName}</CardDescription>
-                </CardHeader>
-                <CardContent className="text-sm space-y-2">
-                  <div>
-                    <p className="font-semibold">Certificate ID</p>
-                    <p>{cert.certificateId}</p>
-                  </div>
-                  <div className="break-all">
-                    <p className="font-semibold">Transaction Hash</p>
-                    <p className="font-mono text-xs">
-                      {cert.transactionHash}
-                    </p>
-                  </div>
-                  <div className="break-all">
-                    <p className="font-semibold">SHA-256 File Hash</p>
-                    <p className="font-mono text-xs p-2 rounded-md bg-muted text-accent mt-1">
-                      {cert.fileHash}
-                    </p>
-                  </div>
-                  {cert.revoked && cert.revocationReason && (
-                    <div className="pt-2">
-                      <p className="font-semibold text-destructive">Revocation Reason</p>
-                      <p className="text-destructive/90">{cert.revocationReason}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <Dialog key={cert.transactionHash}>
+                <DialogTrigger asChild>
+                  <Card
+                    className={`cursor-pointer transition-shadow hover:shadow-md ${
+                      cert.revoked ? "bg-destructive/10 border-destructive" : ""
+                    }`}
+                  >
+                    <CardHeader>
+                      <CardTitle className="text-lg flex justify-between items-start">
+                        <span>{cert.studentName}</span>
+                        {cert.revoked && (
+                          <Badge variant="destructive">Revoked</Badge>
+                        )}
+                      </CardTitle>
+                      <CardDescription>{cert.courseName}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="text-sm space-y-2">
+                      <div>
+                        <p className="font-semibold">Certificate ID</p>
+                        <p>{cert.certificateId}</p>
+                      </div>
+                      <div className="break-all">
+                        <p className="font-semibold">Transaction Hash</p>
+                        <p className="font-mono text-xs">
+                          {cert.transactionHash}
+                        </p>
+                      </div>
+                      <div className="break-all">
+                        <p className="font-semibold">SHA-256 File Hash</p>
+                        <p className="font-mono text-xs p-2 rounded-md bg-muted text-accent mt-1">
+                          {cert.fileHash}
+                        </p>
+                      </div>
+                      {cert.revoked && cert.revocationReason && (
+                        <div className="pt-2">
+                          <p className="font-semibold text-destructive">Revocation Reason</p>
+                          <p className="text-destructive/90">{cert.revocationReason}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </DialogTrigger>
+                <DialogContent className="max-w-5xl w-full p-0 border-0 sm:rounded-lg">
+                  <DigitalCertificate certificate={cert} />
+                </DialogContent>
+              </Dialog>
             ))}
           </div>
         )}
