@@ -3,13 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, Upload } from "lucide-react";
 import { format } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -40,6 +41,8 @@ const formSchema = z.object({
   issueDate: z.date({
     required_error: "An issue date is required.",
   }),
+  // This is for the UI simulation only.
+  certificateFile: z.any().optional(),
 });
 
 type IssueCertificateFormProps = {
@@ -64,7 +67,7 @@ export function IssueCertificateForm({
       certificateId: "",
       studentName: "",
       courseName: "",
-      issueDate: undefined,
+      issueDate: new Date(),
     },
   });
 
@@ -82,13 +85,13 @@ export function IssueCertificateForm({
     try {
       toast({
         title: "Processing Certificate...",
-        description: "Simulating transaction and generating hashes.",
+        description: "Simulating IPFS upload and blockchain transaction.",
       });
 
-      // Simulate network delay
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Simulate network delay for IPFS and blockchain
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
-      // 1. Simulate SHA-256 Hash generation (since there's no file)
+      // 1. Simulate SHA-256 Hash generation (since there's no real file)
       const fileHash =
         "0x" +
         [...Array(64)]
@@ -131,21 +134,23 @@ export function IssueCertificateForm({
         certificateData
       );
 
-      form.reset();
+      form.reset({
+        certificateId: "",
+        studentName: "",
+        courseName: "",
+        issueDate: new Date(),
+        certificateFile: null,
+      });
 
       toast({
-        title: "✅ Certificate Issued Successfully!",
-        description: (
-          <div className="mt-2 w-full rounded-md bg-slate-950 p-4">
-            <p className="text-white text-sm">
-              Transaction sent to the blockchain for confirmation.
-            </p>
-            <p className="text-white mt-2 text-xs break-all">
-              File Hash (Authenticity):{" "}
-              <span className="font-mono text-green-400">{fileHash}</span>
-            </p>
+        title: "✅ On-chain Verified!",
+        description: "Certificate has been successfully issued.",
+        action: (
+          <div className="w-full">
+            <p className="text-sm font-bold">Transaction Hash:</p>
+            <p className="font-mono text-xs break-all text-green-400">{transactionHash}</p>
           </div>
-        ),
+        )
       });
     } catch (error) {
       console.error("Issuance failed", error);
@@ -165,23 +170,6 @@ export function IssueCertificateForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="certificateId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>🆔 Unique Certificate ID</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="e.g., 12345"
-                  {...field}
-                  disabled={isSubmitting}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <FormField
           control={form.control}
           name="studentName"
@@ -208,6 +196,23 @@ export function IssueCertificateForm({
               <FormControl>
                 <Input
                   placeholder="Advanced Blockchain Development"
+                  {...field}
+                  disabled={isSubmitting}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="certificateId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>🆔 Unique Certificate ID</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder="e.g., TU-2024-12345"
                   {...field}
                   disabled={isSubmitting}
                 />
@@ -258,6 +263,31 @@ export function IssueCertificateForm({
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name="certificateFile"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                <Upload className="inline-block mr-2" />
+                Upload Certificate PDF (Optional)
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => field.onChange(e.target.files?.[0])}
+                  disabled={isSubmitting}
+                />
+              </FormControl>
+              <FormDescription>
+                This is for UI demonstration only. The app simulates hash
+                generation without actual file processing.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <Button
           type="submit"
           className="w-full bg-accent hover:bg-accent/90 mt-4"
@@ -266,10 +296,10 @@ export function IssueCertificateForm({
           {isSubmitting ? (
             <>
               <Loader2 className="mr-2 animate-spin" />
-              Issuing...
+              Signing Transaction...
             </>
           ) : (
-            "🚀 Issue Certificate on Blockchain"
+            "Sign & Issue Certificate"
           )}
         </Button>
       </form>

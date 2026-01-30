@@ -1,20 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   BookOpen,
-  AlertTriangle,
-  KeyRound,
-  Shield,
-  Info,
+  CheckCircle,
+  ChevronLeft,
+  FileCheck,
+  FilePlus,
+  Network,
+  ShieldCheck,
   Award,
-  User,
+  Users,
 } from "lucide-react";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -26,33 +27,13 @@ import { RevokeCertificateForm } from "@/components/revoke-certificate-form";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { DigitalCertificate } from "@/components/digital-certificate";
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 
-type UserRole = "verifier" | "student" | "admin";
-
-const roleConfig = {
-  admin: {
-    icon: KeyRound,
-    title: "Admin / Issuer",
-    description: "Issue and revoke certificates.",
-  },
-  student: {
-    icon: User,
-    title: "Student",
-    description: "View and verify your certificate.",
-  },
-  verifier: {
-    icon: Shield,
-    title: "Public Verifier",
-    description: "Verify a certificate's authenticity.",
-  },
-};
+type ViewState = "landing" | "issuer" | "verifier";
 
 export default function CertificatePage() {
   const [certificates, setCertificates] = useState<Map<string, Certificate>>(
@@ -61,11 +42,14 @@ export default function CertificatePage() {
   const [idToHashMap, setIdToHashMap] = useState<Map<string, string>>(
     new Map()
   );
-  const [userRole, setUserRole] = useState<UserRole>("verifier");
+  const [viewState, setViewState] = useState<ViewState>("landing");
+  const [isLoading, setIsLoading] = useState(true);
+
   const { toast } = useToast();
 
   // Load data from localStorage on initial client render
   useEffect(() => {
+    setIsLoading(true);
     try {
       const savedCerts = window.localStorage.getItem("certifyx_certificates");
       if (savedCerts) {
@@ -77,11 +61,19 @@ export default function CertificatePage() {
       }
     } catch (error) {
       console.error("Failed to load data from localStorage", error);
+      toast({
+        variant: "destructive",
+        title: "Could not load local data",
+        description: "Your stored certificates could not be loaded. The data might be corrupted.",
+      });
+    } finally {
+      setIsLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   // Persist certificates to localStorage whenever they change
   useEffect(() => {
+    if (isLoading) return;
     try {
       window.localStorage.setItem(
         "certifyx_certificates",
@@ -90,10 +82,11 @@ export default function CertificatePage() {
     } catch (error) {
       console.error("Failed to save certificates to localStorage", error);
     }
-  }, [certificates]);
+  }, [certificates, isLoading]);
 
   // Persist idToHashMap to localStorage whenever it changes
   useEffect(() => {
+    if (isLoading) return;
     try {
       window.localStorage.setItem(
         "certifyx_id_to_hash_map",
@@ -102,17 +95,7 @@ export default function CertificatePage() {
     } catch (error) {
       console.error("Failed to save idToHashMap to localStorage", error);
     }
-  }, [idToHashMap]);
-
-  const handleRoleChange = (role: UserRole) => {
-    setUserRole(role);
-    toast({
-      title: `Switched to ${
-        role.charAt(0).toUpperCase() + role.slice(1)
-      } view`,
-      description: `You are now interacting as a ${role}.`,
-    });
-  };
+  }, [idToHashMap, isLoading]);
 
   const handleIssueCertificate = (
     hash: string,
@@ -151,222 +134,212 @@ export default function CertificatePage() {
     });
   };
 
-  const AdminPanel = () => (
-    <Card className="w-full max-w-2xl mx-auto shadow-xl">
-      <CardHeader>
-        <CardTitle>🎓 Issue New Certificate</CardTitle>
-        <CardDescription>
-          Fill in the details and issue it to the blockchain. A simulated
-          SHA-256 hash will be generated for authenticity verification.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <IssueCertificateForm
-          onCertificateIssued={handleIssueCertificate}
-          idToHashMap={idToHashMap}
-        />
-      </CardContent>
-      <Separator className="my-6" />
-      <CardHeader>
-        <CardTitle>❌ Revoke Existing Certificate</CardTitle>
-        <CardDescription>
-          Enter the certificate ID and provide a reason to mark it as revoked.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <RevokeCertificateForm onCertificateRevoked={handleRevokeCertificate} />
-      </CardContent>
-      <Separator className="my-6" />
-      <CardHeader>
-        <CardTitle>📜 Issued Certificates Wallet</CardTitle>
-        <CardDescription>
-          Browse all certificates issued by your institution. Click a certificate to view it.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {certificates.size === 0 ? (
-          <div className="text-center text-muted-foreground p-4 border rounded-md">
-            <BookOpen className="mx-auto h-8 w-8 mb-2" />
-            <p>No certificates issued yet.</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {Array.from(certificates.values()).map((cert) => (
-              <Dialog key={cert.transactionHash}>
-                <DialogTrigger asChild>
-                  <Card
-                    className={`cursor-pointer hover:shadow-xl hover:-translate-y-1 ${
-                      cert.revoked ? "bg-destructive/10 border-destructive" : ""
-                    }`}
-                  >
-                    <CardHeader>
-                      <CardTitle className="text-lg flex justify-between items-start">
-                        <span>{cert.studentName}</span>
-                        {cert.revoked && (
-                          <Badge variant="destructive">Revoked</Badge>
-                        )}
-                      </CardTitle>
-                      <CardDescription>{cert.courseName}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="text-sm space-y-2">
-                      <div>
-                        <p className="font-semibold">Certificate ID</p>
-                        <p>{cert.certificateId}</p>
-                      </div>
-                      <div className="break-all">
-                        <p className="font-semibold">Transaction Hash</p>
-                        <p className="font-mono text-xs">
-                          {cert.transactionHash}
-                        </p>
-                      </div>
-                      <div className="break-all">
-                        <p className="font-semibold">SHA-256 File Hash</p>
-                        <p className="font-mono text-xs p-2 rounded-md bg-muted text-accent mt-1">
-                          {cert.fileHash}
-                        </p>
-                      </div>
-                      {cert.revoked && cert.revocationReason && (
-                        <div className="pt-2">
-                          <p className="font-semibold text-destructive">Revocation Reason</p>
-                          <p className="text-destructive/90">{cert.revocationReason}</p>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                </DialogTrigger>
-                <DialogContent className="max-w-5xl w-full p-0 border-0 sm:rounded-lg">
-                  <DigitalCertificate certificate={cert} />
-                </DialogContent>
-              </Dialog>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
+  const IssuerDashboard = () => {
+    const revokedCount = Array.from(certificates.values()).filter(c => c.revoked).length;
+
+    return (
+      <div className="space-y-8">
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Total Certificates Issued
+              </CardTitle>
+              <Award className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{certificates.size}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Revoked Certificates
+              </CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{revokedCount}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Blockchain Status</CardTitle>
+              <Network className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-2 text-sm">
+                <CheckCircle className="h-4 w-4 text-green-500" />
+                <span className="text-muted-foreground">Simulated Network: </span>
+                <span className="font-bold">Active</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Tabs defaultValue="issue">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="issue">Issue & Revoke</TabsTrigger>
+            <TabsTrigger value="wallet">Issued Wallet</TabsTrigger>
+          </TabsList>
+          <TabsContent value="issue">
+            <Card className="w-full mx-auto">
+              <CardHeader>
+                <CardTitle>🎓 Issue New Certificate</CardTitle>
+                <CardDescription>
+                  Fill in the details and issue it to the blockchain. A simulated
+                  SHA-256 hash will be generated for authenticity verification.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <IssueCertificateForm
+                  onCertificateIssued={handleIssueCertificate}
+                  idToHashMap={idToHashMap}
+                />
+              </CardContent>
+              <Separator className="my-6" />
+              <CardHeader>
+                <CardTitle>❌ Revoke Existing Certificate</CardTitle>
+                <CardDescription>
+                  Enter the certificate ID and provide a reason to mark it as revoked.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RevokeCertificateForm onCertificateRevoked={handleRevokeCertificate} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="wallet">
+            <Card>
+              <CardHeader>
+                <CardTitle>📜 Issued Certificates Wallet</CardTitle>
+                <CardDescription>
+                  Browse all certificates issued by your institution. Click a certificate to view it.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                   <div className="space-y-4">
+                     <Skeleton className="h-24 w-full" />
+                     <Skeleton className="h-24 w-full" />
+                   </div>
+                ) : certificates.size === 0 ? (
+                  <div className="text-center text-muted-foreground p-4 border rounded-md">
+                    <BookOpen className="mx-auto h-8 w-8 mb-2" />
+                    <p>No certificates issued yet.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {Array.from(certificates.values()).map((cert) => (
+                      <Dialog key={cert.transactionHash}>
+                        <DialogTrigger asChild>
+                          <Card
+                            className={`cursor-pointer hover:shadow-xl hover:-translate-y-1 ${
+                              cert.revoked ? "bg-destructive/10 border-destructive" : ""
+                            }`}
+                          >
+                            <CardHeader>
+                              <CardTitle className="text-lg flex justify-between items-start">
+                                <span>{cert.studentName}</span>
+                                {cert.revoked && (
+                                  <Badge variant="destructive">Revoked</Badge>
+                                )}
+                              </CardTitle>
+                              <CardDescription>{cert.courseName}</CardDescription>
+                            </CardHeader>
+                            <CardContent className="text-sm space-y-2">
+                              <div>
+                                <p className="font-semibold">Certificate ID</p>
+                                <p>{cert.certificateId}</p>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-5xl w-full p-0 border-0 sm:rounded-lg">
+                          <DigitalCertificate certificate={cert} />
+                        </DialogContent>
+                      </Dialog>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    )
+  };
 
   const VerificationPortal = () => (
-    <Card className="w-full max-w-2xl mx-auto shadow-xl">
+    <Card className="w-full max-w-2xl mx-auto shadow-xl backdrop-blur-sm bg-card/60">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          {userRole === "student" ? <KeyRound /> : <Shield />}
-          {userRole === "student"
-            ? "My Certificate"
-            : "Public Certificate Verification"}
+          <ShieldCheck />
+          Public Certificate Verification
         </CardTitle>
         <CardDescription>
-          {userRole === "student"
-            ? "Enter your Certificate ID to look up its status."
-            : "Enter the certificate details to verify its status on the blockchain."}
+          Enter the certificate ID or Transaction Hash to verify its status on the blockchain.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <VerifyCertificateForm
           certificates={certificates}
           idToHashMap={idToHashMap}
-          role={userRole}
         />
       </CardContent>
-      {userRole === "verifier" && (
-        <CardFooter className="text-xs text-muted-foreground bg-muted p-4">
-          <Info className="h-4 w-4 mr-2 shrink-0" />
-          <p>
-            This system verifies the on-chain record for a given Certificate ID.
-            For a match, all fields must correspond to the original record.
-          </p>
-        </CardFooter>
-      )}
     </Card>
   );
 
-  const RoleSelectionCard = ({ role }: { role: UserRole }) => {
-    const { icon: Icon, title, description } = roleConfig[role];
-    const isSelected = userRole === role;
-
-    return (
-      <Card
-        onClick={() => handleRoleChange(role)}
-        className={cn(
-          "cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1",
-          isSelected
-            ? "border-primary bg-primary/5 shadow-2xl"
-            : "bg-card hover:bg-muted"
-        )}
-      >
-        <CardHeader className="items-center text-center">
-          <div
-            className={cn(
-              "rounded-full p-4 mb-3 transition-colors",
-              isSelected ? "bg-primary/10" : "bg-muted"
-            )}
-          >
-            <Icon
-              className={cn(
-                "h-10 w-10 transition-colors",
-                isSelected ? "text-primary" : "text-muted-foreground"
-              )}
-            />
+  const MainView = () => {
+    if (viewState === "landing") {
+      return (
+        <div className="text-center animate-in fade-in-0 zoom-in-95 duration-500 flex flex-col items-center justify-center min-h-[70vh]">
+          <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-b from-white to-neutral-300">
+            Tamper-Proof Digital Certificates
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+            CertifyX provides a secure and transparent platform for certificate issuance and verification using a simulated blockchain (localStorage) and IPFS, eliminating fraud and ensuring authenticity.
+          </p>
+          <div className="mt-8 flex gap-4">
+            <Button size="lg" onClick={() => setViewState('issuer')} className="bg-primary/80 hover:bg-primary">
+              <FilePlus className="mr-2" />
+              Issue Certificate
+            </Button>
+            <Button size="lg" variant="secondary" onClick={() => setViewState('verifier')}>
+              <FileCheck className="mr-2" />
+              Verify Certificate
+            </Button>
           </div>
-          <CardTitle className="text-lg">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-      </Card>
+        </div>
+      );
+    }
+    return (
+      <div key={viewState} className="animate-in fade-in-0 slide-in-from-bottom-4 duration-500 max-w-5xl mx-auto w-full">
+        <Button variant="ghost" onClick={() => setViewState('landing')} className="mb-4">
+          <ChevronLeft className="mr-2" />
+          Back to Home
+        </Button>
+        {viewState === 'issuer' ? <IssuerDashboard /> : <VerificationPortal />}
+      </div>
     );
-  };
+  }
 
   return (
     <>
-      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-40 transition-shadow duration-300">
+      <header className="border-b bg-transparent sticky top-0 z-40 transition-shadow duration-300">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setViewState('landing')}>
             <Award className="h-8 w-8 text-primary" />
             <h1 className="font-headline text-2xl font-bold text-primary">
               CertifyX
             </h1>
           </div>
+          <Button variant="outline">Connect Wallet (Simulated)</Button>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8 md:py-12">
-        <div className="text-center mb-12 animate-in fade-in-0 zoom-in-95 duration-500">
-          <h1 className="font-headline text-6xl md:text-8xl font-bold tracking-tight text-primary">
-            CertifyX
-          </h1>
-          <p className="mt-4 text-lg text-muted-foreground max-w-3xl mx-auto">
-            Decentralized Certificate Issuance and Verification.
-          </p>
-        </div>
-
-        <div className="mb-12 animate-in fade-in-0 duration-500 delay-150">
-          <h2 className="text-center text-2xl font-bold text-foreground mb-6">
-            Select Your Role
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            <RoleSelectionCard role="admin" />
-            <RoleSelectionCard role="student" />
-            <RoleSelectionCard role="verifier" />
-          </div>
-        </div>
-
-        <div
-          key={userRole}
-          className="animate-in fade-in-0 slide-in-from-bottom-4 duration-500"
-        >
-          {userRole === "admin" ? <AdminPanel /> : <VerificationPortal />}
-        </div>
-
-        {userRole !== "admin" && (
-          <div className="w-full max-w-2xl mx-auto mt-6">
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Admin Access Required</AlertTitle>
-              <AlertDescription>
-                To issue or revoke certificates, please select the{" "}
-                <strong>Admin/Issuer</strong> role.
-              </AlertDescription>
-            </Alert>
-          </div>
-        )}
+      <div className="container mx-auto px-4 py-8 md:py-12 flex-grow flex flex-col">
+        <MainView />
       </div>
     </>
   );

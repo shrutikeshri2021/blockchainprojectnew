@@ -26,39 +26,20 @@ import type { Certificate } from "@/types/certificate";
 import { DigitalCertificate } from "./digital-certificate";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
-
 type VerifyCertificateFormProps = {
   certificates: Map<string, Certificate>;
   idToHashMap: Map<string, string>;
-  role: "student" | "verifier";
 };
 
 type VerificationStatus = "idle" | "verifying" | "found" | "not_found";
 
-const createFormSchema = (role: "student" | "verifier") => {
-  const baseSchema = {
-    certificateId: z.string().min(1, { message: "Certificate ID is required." }),
-  };
-
-  if (role === "verifier") {
-    return z.object({
-      ...baseSchema,
-      studentName: z
-        .string()
-        .min(2, { message: "Student name must be at least 2 characters." }),
-      courseName: z
-        .string()
-        .min(5, { message: "Course name must be at least 5 characters." }),
-    });
-  }
-
-  return z.object(baseSchema);
-};
+const formSchema = z.object({
+  searchId: z.string().min(1, { message: "Certificate ID or Transaction Hash is required." }),
+});
 
 export function VerifyCertificateForm({
   certificates,
   idToHashMap,
-  role,
 }: VerifyCertificateFormProps) {
   const [status, setStatus] = useState<VerificationStatus>("idle");
   const [verifiedCertificate, setVerifiedCertificate] =
@@ -66,27 +47,12 @@ export function VerifyCertificateForm({
 
   const { toast } = useToast();
 
-  const formSchema = createFormSchema(role);
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues:
-      role === "verifier"
-        ? { certificateId: "", studentName: "", courseName: "" }
-        : { certificateId: "" },
+    defaultValues: {
+      searchId: "",
+    },
   });
-
-  // Reset form and verification status when the role changes
-  React.useEffect(() => {
-    form.reset(
-        role === "verifier"
-        ? { certificateId: "", studentName: "", courseName: "" }
-        : { certificateId: "" }
-    );
-    setStatus("idle");
-    setVerifiedCertificate(null);
-  }, [role, form]);
-
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
@@ -94,36 +60,32 @@ export function VerifyCertificateForm({
 
     await new Promise((resolve) => setTimeout(resolve, 500));
 
-    const hash = idToHashMap.get(values.certificateId);
-    const certificate = hash ? certificates.get(hash) : undefined;
+    let certificate: Certificate | undefined;
+    const inputValue = values.searchId.trim();
 
-    let isMatch = false;
-    if (certificate) {
-        if (role === "student") {
-            isMatch = true;
-        } else {
-            const verifierValues = values as { studentName: string; courseName: string; };
-             isMatch = certificate.studentName.trim().toLowerCase() ===
-                verifierValues.studentName.trim().toLowerCase() &&
-              certificate.courseName.trim().toLowerCase() ===
-                verifierValues.courseName.trim().toLowerCase();
-        }
+    // Check if the input is a direct transaction hash (they typically start with "0x")
+    if (inputValue.startsWith("0x") && certificates.has(inputValue)) {
+      certificate = certificates.get(inputValue);
+    } else {
+      // Otherwise, assume it's a certificate ID and use the lookup map
+      const hash = idToHashMap.get(inputValue);
+      certificate = hash ? certificates.get(hash) : undefined;
     }
 
-    if (isMatch && certificate) {
+    if (certificate) {
       setVerifiedCertificate(certificate);
       setStatus("found");
-      // The certificate display is the primary feedback, a toast is not needed.
+      toast({
+        variant: "default",
+        title: "✅ On-chain Record Found",
+        description: "Certificate details have been successfully verified.",
+      });
     } else {
       setStatus("not_found");
-      let description = "No certificate found with the provided details. Please check all fields and try again.";
-      if (certificate) {
-        description = "The Certificate ID is valid, but the other details do not match the record.";
-      }
       toast({
         variant: "destructive",
         title: "Verification Failed",
-        description: description,
+        description: "No certificate found with the provided ID or hash. Please check the value and try again.",
       });
     }
   }
@@ -139,7 +101,7 @@ export function VerifyCertificateForm({
             <XCircle className="h-4 w-4" />
             <AlertTitle>Verification Failed</AlertTitle>
             <AlertDescription>
-              The details provided do not match any certificate on record. Please
+              The ID or hash provided does not match any certificate on record. Please
               double-check the information and try again.
             </AlertDescription>
           </Alert>
@@ -155,13 +117,13 @@ export function VerifyCertificateForm({
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
             control={form.control}
-            name="certificateId"
+            name="searchId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>🆔 Unique Certificate ID</FormLabel>
+                <FormLabel>🆔 Certificate ID or Transaction Hash</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="e.g., 12345"
+                    placeholder="e.g., TU-2024-12345 or 0x..."
                     {...field}
                     disabled={status === "verifying"}
                   />
@@ -171,45 +133,6 @@ export function VerifyCertificateForm({
             )}
           />
 
-          {role === "verifier" && (
-            <>
-              <FormField
-                control={form.control}
-                name="studentName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>👤 Student Full Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="John Doe"
-                        {...field}
-                        disabled={status === "verifying"}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="courseName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>🎓 Course / Program Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Advanced Blockchain Development"
-                        {...field}
-                        disabled={status === "verifying"}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
-
           <Button
             type="submit"
             className="w-full"
@@ -218,14 +141,12 @@ export function VerifyCertificateForm({
             {status === "verifying" ? (
               <>
                 <Loader2 className="mr-2 animate-spin" />
-                Verifying...
+                Verifying on Blockchain...
               </>
             ) : (
               <>
                 <Search className="mr-2" />
-                {role === "verifier"
-                  ? "Verify Certificate Status"
-                  : "Find My Certificate"}
+                Verify Certificate
               </>
             )}
           </Button>
