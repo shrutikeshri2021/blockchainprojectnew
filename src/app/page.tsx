@@ -223,7 +223,7 @@ export default function CertificatePage() {
         </CardTitle>
         <CardDescription>
           {userRole === "student"
-            ? "Enter your certificate details to look up its status."
+            ? "Enter your Certificate ID to look up its status."
             : "Enter the certificate details to verify its status on the blockchain."}
         </CardDescription>
       </CardHeader>

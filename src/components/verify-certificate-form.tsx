@@ -42,16 +42,6 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Separator } from "./ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
-const formSchema = z.object({
-  certificateId: z.string().min(1, { message: "Certificate ID is required." }),
-  studentName: z
-    .string()
-    .min(2, { message: "Student name must be at least 2 characters." }),
-  courseName: z
-    .string()
-    .min(5, { message: "Course name must be at least 5 characters." }),
-});
-
 type VerifyCertificateFormProps = {
   certificates: Map<string, Certificate>;
   idToHashMap: Map<string, string>;
@@ -59,6 +49,28 @@ type VerifyCertificateFormProps = {
 };
 
 type VerificationStatus = "idle" | "verifying" | "found" | "not_found";
+
+const createFormSchema = (role: "student" | "verifier") => {
+  const baseSchema = z.object({
+    certificateId: z.string().min(1, { message: "Certificate ID is required." }),
+  });
+
+  if (role === "verifier") {
+    return baseSchema.extend({
+      studentName: z
+        .string()
+        .min(2, { message: "Student name must be at least 2 characters." }),
+      courseName: z
+        .string()
+        .min(5, { message: "Course name must be at least 5 characters." }),
+    });
+  }
+
+  return baseSchema.extend({
+    studentName: z.string().optional(),
+    courseName: z.string().optional(),
+  });
+};
 
 export function VerifyCertificateForm({
   certificates,
@@ -75,6 +87,8 @@ export function VerifyCertificateForm({
     (img) => img.id === "certificate-background"
   );
 
+  const formSchema = createFormSchema(role);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { certificateId: "", studentName: "", courseName: "" },
@@ -89,30 +103,53 @@ export function VerifyCertificateForm({
     const hash = idToHashMap.get(values.certificateId);
     const certificate = hash ? certificates.get(hash) : undefined;
 
-    if (
-      certificate &&
-      certificate.studentName.trim().toLowerCase() === values.studentName.trim().toLowerCase() &&
-      certificate.courseName.trim().toLowerCase() === values.courseName.trim().toLowerCase()
-    ) {
-      setVerifiedCertificate(certificate);
-      setStatus("found");
-      toast({
-        title: "Certificate Verified",
-        description: "The certificate record and all details match.",
-      });
-    } else {
-      setStatus("not_found");
-      let description =
-        "No certificate found with the provided details. Please check all fields and try again.";
+    if (role === "student") {
       if (certificate) {
-        description =
-          "The Certificate ID is valid, but the Student Name or Course Name does not match the record.";
+        setVerifiedCertificate(certificate);
+        setStatus("found");
+        toast({
+          title: "Certificate Found",
+          description: "Your certificate has been retrieved from the blockchain.",
+        });
+      } else {
+        setStatus("not_found");
+        toast({
+          variant: "destructive",
+          title: "Verification Failed",
+          description: "No certificate found with the provided ID.",
+        });
       }
-      toast({
-        variant: "destructive",
-        title: "Verification Failed",
-        description: description,
-      });
+    } else {
+      // verifier
+      if (
+        certificate &&
+        values.studentName &&
+        values.courseName &&
+        certificate.studentName.trim().toLowerCase() ===
+          values.studentName.trim().toLowerCase() &&
+        certificate.courseName.trim().toLowerCase() ===
+          values.courseName.trim().toLowerCase()
+      ) {
+        setVerifiedCertificate(certificate);
+        setStatus("found");
+        toast({
+          title: "Certificate Verified",
+          description: "The certificate record and all details match.",
+        });
+      } else {
+        setStatus("not_found");
+        let description =
+          "No certificate found with the provided details. Please check all fields and try again.";
+        if (certificate) {
+          description =
+            "The Certificate ID is valid, but the Student Name or Course Name does not match the record.";
+        }
+        toast({
+          variant: "destructive",
+          title: "Verification Failed",
+          description: description,
+        });
+      }
     }
   }
 
@@ -222,8 +259,9 @@ export function VerifyCertificateForm({
                   </h4>
                   <p className="text-sm text-muted-foreground mt-1">
                     To allow others to verify this certificate, provide them
-                    with your Certificate ID ({verifiedCertificate.certificateId}).
-                    They can use the Public Verifier portal to check its status.
+                    with your Certificate ID ({verifiedCertificate.certificateId}
+                    ). They can use the Public Verifier portal to check its
+                    status.
                   </p>
                 </div>
               )}
@@ -276,40 +314,45 @@ export function VerifyCertificateForm({
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="studentName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Student Full Name</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="John Doe"
-                    {...field}
-                    disabled={status === "verifying"}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="courseName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Course / Program Name</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Advanced Blockchain Development"
-                    {...field}
-                    disabled={status === "verifying"}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
+          {role === "verifier" && (
+            <>
+              <FormField
+                control={form.control}
+                name="studentName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Student Full Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="John Doe"
+                        {...field}
+                        disabled={status === "verifying"}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="courseName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Course / Program Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Advanced Blockchain Development"
+                        {...field}
+                        disabled={status === "verifying"}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
 
           <Button
             type="submit"
