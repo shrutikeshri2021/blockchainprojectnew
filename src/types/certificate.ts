@@ -8,4 +8,5 @@ export type Certificate = {
   transactionHash: string;
   issuingInstitution: string;
   revoked?: boolean;
+  revocationReason?: string;
 };

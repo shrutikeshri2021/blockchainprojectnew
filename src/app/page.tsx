@@ -96,11 +96,9 @@ export default function CertificatePage() {
   ) => {
     setCertificates((prevCerts) => new Map(prevCerts).set(hash, data));
     setIdToHashMap((prevMap) => new Map(prevMap).set(certificateId, hash));
-    // Since we removed the file upload, we can't store the file for download.
-    // setIpfsFiles((prevFiles) => new Map(prevFiles).set(data.ipfsHash, file));
   };
 
-  const handleRevokeCertificate = (certificateId: string) => {
+  const handleRevokeCertificate = (certificateId: string, reason: string) => {
     const hash = idToHashMap.get(certificateId);
     if (!hash || !certificates.has(hash)) {
       toast({
@@ -114,7 +112,11 @@ export default function CertificatePage() {
     setCertificates((prevCerts) => {
       const newCerts = new Map(prevCerts);
       const certToRevoke = newCerts.get(hash)!;
-      newCerts.set(hash, { ...certToRevoke, revoked: true });
+      newCerts.set(hash, {
+        ...certToRevoke,
+        revoked: true,
+        revocationReason: reason,
+      });
       return newCerts;
     });
 
@@ -140,7 +142,7 @@ export default function CertificatePage() {
       <CardHeader>
         <CardTitle>❌ Revoke Existing Certificate</CardTitle>
         <CardDescription>
-          Enter the certificate ID to mark it as revoked.
+          Enter the certificate ID and provide a reason to mark it as revoked.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -194,6 +196,12 @@ export default function CertificatePage() {
                       {cert.fileHash}
                     </p>
                   </div>
+                  {cert.revoked && cert.revocationReason && (
+                    <div className="pt-2">
+                      <p className="font-semibold text-destructive">Revocation Reason</p>
+                      <p className="text-destructive/90">{cert.revocationReason}</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}
@@ -214,8 +222,8 @@ export default function CertificatePage() {
         </CardTitle>
         <CardDescription>
           {userRole === "student"
-            ? "Enter your Certificate ID to look up its status and verify its authenticity."
-            : "Enter the Certificate ID and upload the document to verify its authenticity on the blockchain."}
+            ? "Enter your Certificate ID to look up its status."
+            : "Enter the Certificate ID to verify its status on the blockchain."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -230,8 +238,8 @@ export default function CertificatePage() {
         <CardFooter className="text-xs text-muted-foreground bg-muted p-4">
           <Info className="h-4 w-4 mr-2 shrink-0" />
           <p>
-            This system verifies both the on-chain record and the authenticity
-            of the certificate file using a SHA-256 hash comparison.
+            This system verifies the on-chain record for a given Certificate ID.
+            Authenticity verification against a file is not performed here.
           </p>
         </CardFooter>
       )}

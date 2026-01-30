@@ -13,15 +13,19 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 const formSchema = z.object({
   certificateId: z.string().min(1, {
     message: "Certificate ID to revoke is required.",
   }),
+  revocationReason: z.string().min(10, {
+    message: "A revocation reason of at least 10 characters is required.",
+  }),
 });
 
 type RevokeCertificateFormProps = {
-  onCertificateRevoked: (certificateId: string) => void;
+  onCertificateRevoked: (certificateId: string, reason: string) => void;
 };
 
 export function RevokeCertificateForm({
@@ -31,11 +35,12 @@ export function RevokeCertificateForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       certificateId: "",
+      revocationReason: "",
     },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    onCertificateRevoked(values.certificateId);
+    onCertificateRevoked(values.certificateId, values.revocationReason);
     form.reset();
   }
 
@@ -50,6 +55,22 @@ export function RevokeCertificateForm({
               <FormLabel>Enter Certificate ID to revoke</FormLabel>
               <FormControl>
                 <Input placeholder="e.g., 12345" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="revocationReason"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Reason for Revocation</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="e.g., The certificate was issued in error to the wrong individual."
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
