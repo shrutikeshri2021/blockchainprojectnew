@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
+import { format } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +19,13 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import React from "react";
+import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const formSchema = z.object({
   certificateId: z
@@ -29,6 +37,9 @@ const formSchema = z.object({
   courseName: z
     .string()
     .min(5, { message: "Course name must be at least 5 characters." }),
+  issueDate: z.date({
+    required_error: "An issue date is required.",
+  }),
 });
 
 type IssueCertificateFormProps = {
@@ -53,6 +64,7 @@ export function IssueCertificateForm({
       certificateId: "",
       studentName: "",
       courseName: "",
+      issueDate: undefined,
     },
   });
 
@@ -72,7 +84,7 @@ export function IssueCertificateForm({
         title: "Processing Certificate...",
         description: "Simulating transaction and generating hashes.",
       });
-      
+
       // Simulate network delay
       await new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -106,7 +118,7 @@ export function IssueCertificateForm({
         studentName: values.studentName,
         courseName: values.courseName,
         fileHash: fileHash, // Store the simulated SHA-256 hash
-        issueDate: new Date().toISOString(),
+        issueDate: values.issueDate.toISOString(),
         transactionHash: transactionHash,
         ipfsHash: ipfsHash,
         issuingInstitution: "Tech University",
@@ -200,6 +212,48 @@ export function IssueCertificateForm({
                   disabled={isSubmitting}
                 />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="issueDate"
+          render={({ field }) => (
+            <FormItem className="flex flex-col">
+              <FormLabel>Issue Date</FormLabel>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-full text-left font-normal",
+                        !field.value && "text-muted-foreground"
+                      )}
+                      disabled={isSubmitting}
+                    >
+                      {field.value ? (
+                        format(field.value, "PPP")
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={field.value}
+                    onSelect={field.onChange}
+                    disabled={(date) =>
+                      date > new Date() || date < new Date("1900-01-01")
+                    }
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               <FormMessage />
             </FormItem>
           )}
