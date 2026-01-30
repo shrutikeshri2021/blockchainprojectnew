@@ -11,6 +11,9 @@ import {
   ShieldCheck,
   Award,
   Users,
+  Fingerprint,
+  Package,
+  FileLock2,
 } from "lucide-react";
 import {
   Card,
@@ -247,10 +250,24 @@ export default function CertificatePage() {
                               </CardTitle>
                               <CardDescription>{cert.courseName}</CardDescription>
                             </CardHeader>
-                            <CardContent className="text-sm space-y-2">
+                            <CardContent className="px-6 pb-6 pt-2 text-sm space-y-4">
                               <div>
-                                <p className="font-semibold">Certificate ID</p>
-                                <p>{cert.certificateId}</p>
+                                <div className="font-semibold flex items-center gap-2 text-muted-foreground">
+                                  <Fingerprint size={16} /> <span>Certificate ID</span>
+                                </div>
+                                <p className="font-mono text-xs text-foreground/80 pt-1 pl-6">{cert.certificateId}</p>
+                              </div>
+                              <div>
+                                <div className="font-semibold flex items-center gap-2 text-muted-foreground">
+                                  <Package size={16} /> <span>IPFS Hash</span>
+                                </div>
+                                <p className="font-mono text-xs text-foreground/80 pt-1 pl-6 truncate">{cert.ipfsHash}</p>
+                              </div>
+                              <div>
+                                <div className="font-semibold flex items-center gap-2 text-muted-foreground">
+                                  <FileLock2 size={16} /> <span>SHA-256 Hash</span>
+                                </div>
+                                <p className="font-mono text-xs text-foreground/80 pt-1 pl-6 truncate">{cert.fileHash}</p>
                               </div>
                             </CardContent>
                           </Card>
