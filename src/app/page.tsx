@@ -223,8 +223,8 @@ export default function CertificatePage() {
         </CardTitle>
         <CardDescription>
           {userRole === "student"
-            ? "Enter your Certificate ID to look up its status."
-            : "Enter the Certificate ID to verify its status on the blockchain."}
+            ? "Enter your certificate details to look up its status."
+            : "Enter the certificate details to verify its status on the blockchain."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -238,8 +238,8 @@ export default function CertificatePage() {
         <CardFooter className="text-xs text-muted-foreground bg-muted p-4">
           <Info className="h-4 w-4 mr-2 shrink-0" />
           <p>
-            This system verifies the on-chain record for a given Certificate ID.
-            Authenticity verification against a file is not performed here.
+            This system verifies the on-chain record for a given Certificate ID, Student Name, and Course.
+            All fields must match the original record.
           </p>
         </CardFooter>
       )}

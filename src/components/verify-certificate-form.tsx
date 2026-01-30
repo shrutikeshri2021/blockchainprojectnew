@@ -44,6 +44,12 @@ import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
 const formSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
+  studentName: z
+    .string()
+    .min(2, { message: "Student name must be at least 2 characters." }),
+  courseName: z
+    .string()
+    .min(5, { message: "Course name must be at least 5 characters." }),
 });
 
 type VerifyCertificateFormProps = {
@@ -71,32 +77,41 @@ export function VerifyCertificateForm({
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { certificateId: "" },
+    defaultValues: { certificateId: "", studentName: "", courseName: "" },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
     setVerifiedCertificate(null);
 
-    // Simulate network delay
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     const hash = idToHashMap.get(values.certificateId);
     const certificate = hash ? certificates.get(hash) : undefined;
 
-    if (certificate) {
+    if (
+      certificate &&
+      certificate.studentName.trim().toLowerCase() === values.studentName.trim().toLowerCase() &&
+      certificate.courseName.trim().toLowerCase() === values.courseName.trim().toLowerCase()
+    ) {
       setVerifiedCertificate(certificate);
       setStatus("found");
       toast({
-        title: "Certificate Found",
-        description: "The certificate record was found on the blockchain.",
+        title: "Certificate Verified",
+        description: "The certificate record and all details match.",
       });
     } else {
       setStatus("not_found");
+      let description =
+        "No certificate found with the provided details. Please check all fields and try again.";
+      if (certificate) {
+        description =
+          "The Certificate ID is valid, but the Student Name or Course Name does not match the record.";
+      }
       toast({
         variant: "destructive",
         title: "Verification Failed",
-        description: "No certificate found with the provided ID.",
+        description: description,
       });
     }
   }
@@ -249,10 +264,44 @@ export function VerifyCertificateForm({
             name="certificateId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Enter Certificate ID</FormLabel>
+                <FormLabel>Unique Certificate ID</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="e.g., 12345"
+                    {...field}
+                    disabled={status === "verifying"}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="studentName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Student Full Name</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="John Doe"
+                    {...field}
+                    disabled={status === "verifying"}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="courseName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Course / Program Name</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Advanced Blockchain Development"
                     {...field}
                     disabled={status === "verifying"}
                   />
@@ -270,7 +319,7 @@ export function VerifyCertificateForm({
             {status === "verifying" ? (
               <>
                 <Loader2 className="mr-2 animate-spin" />
-                Searching...
+                Verifying...
               </>
             ) : (
               <>
