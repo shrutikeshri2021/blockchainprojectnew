@@ -29,9 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   Card,
-  CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -51,12 +49,13 @@ type VerifyCertificateFormProps = {
 type VerificationStatus = "idle" | "verifying" | "found" | "not_found";
 
 const createFormSchema = (role: "student" | "verifier") => {
-  const baseSchema = z.object({
+  const baseSchema = {
     certificateId: z.string().min(1, { message: "Certificate ID is required." }),
-  });
+  };
 
   if (role === "verifier") {
-    return baseSchema.extend({
+    return z.object({
+      ...baseSchema,
       studentName: z
         .string()
         .min(2, { message: "Student name must be at least 2 characters." }),
@@ -66,10 +65,7 @@ const createFormSchema = (role: "student" | "verifier") => {
     });
   }
 
-  return baseSchema.extend({
-    studentName: z.string().optional(),
-    courseName: z.string().optional(),
-  });
+  return z.object(baseSchema);
 };
 
 export function VerifyCertificateForm({
@@ -91,7 +87,10 @@ export function VerifyCertificateForm({
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { certificateId: "", studentName: "", courseName: "" },
+    defaultValues:
+      role === "verifier"
+        ? { certificateId: "", studentName: "", courseName: "" }
+        : { certificateId: "" },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -121,14 +120,13 @@ export function VerifyCertificateForm({
       }
     } else {
       // verifier
+      const verifierValues = values as { studentName: string; courseName: string; certificateId: string; };
       if (
         certificate &&
-        values.studentName &&
-        values.courseName &&
         certificate.studentName.trim().toLowerCase() ===
-          values.studentName.trim().toLowerCase() &&
+          verifierValues.studentName.trim().toLowerCase() &&
         certificate.courseName.trim().toLowerCase() ===
-          values.courseName.trim().toLowerCase()
+          verifierValues.courseName.trim().toLowerCase()
       ) {
         setVerifiedCertificate(certificate);
         setStatus("found");
@@ -159,119 +157,132 @@ export function VerifyCertificateForm({
         if (!verifiedCertificate) return null;
 
         const isRevoked = verifiedCertificate.revoked;
-        const statusBadge = isRevoked ? (
-          <Badge variant="destructive" className="text-base">
-            <XCircle className="mr-2" />
-            {role === "student" ? "Revoked" : "Certificate Revoked"}
-          </Badge>
-        ) : (
-          <Badge variant="default" className="bg-green-600 text-base">
-            <CheckCircle className="mr-2" />
-            {role === "student" ? "Valid" : "Record Found & Valid"}
-          </Badge>
-        );
 
         return (
-          <Card
-            className={`mt-6 overflow-hidden shadow-lg border-2 ${
-              isRevoked ? "border-destructive" : "border-green-500"
-            }`}
+          <div
+            className={`mt-8 border-2 ${
+              isRevoked ? "border-destructive" : "border-green-600"
+            } bg-card shadow-2xl rounded-lg`}
           >
-            <CardHeader className="p-0 relative h-32">
+            <div className="p-8 relative">
               {certificateBg && (
                 <Image
                   src={certificateBg.imageUrl}
                   alt={certificateBg.description}
                   fill
                   style={{ objectFit: "cover" }}
-                  className="opacity-20"
+                  className="opacity-10 rounded-lg pointer-events-none"
                   data-ai-hint={certificateBg.imageHint}
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-              <div className="absolute top-4 right-4">{statusBadge}</div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-start gap-4">
-                <Award className="h-12 w-12 text-primary mt-1" />
-                <div>
-                  <CardTitle className="font-headline text-2xl text-primary">
+              <div className="relative z-10">
+                <div className="flex justify-between items-start mb-8">
+                  <div className="flex items-center gap-3">
+                    <Award className="h-12 w-12 text-primary" />
+                    <div>
+                      <h3 className="font-bold text-lg">
+                        {verifiedCertificate.issuingInstitution}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Official Certificate of Record
+                      </p>
+                    </div>
+                  </div>
+                  {isRevoked ? (
+                    <Badge variant="destructive" className="text-base">
+                      <XCircle className="mr-2" />
+                      Certificate Revoked
+                    </Badge>
+                  ) : (
+                    <Badge variant="default" className="bg-green-600 text-base">
+                      <CheckCircle className="mr-2" />
+                      Verified & Valid
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="text-center my-12">
+                  <p className="text-muted-foreground text-lg mb-2">
+                    This is to certify that
+                  </p>
+                  <h1 className="font-headline text-5xl font-bold text-primary break-words">
+                    {verifiedCertificate.studentName}
+                  </h1>
+                  <p className="text-muted-foreground text-lg mt-4">
+                    has successfully completed the
+                  </p>
+                  <h2 className="text-2xl font-semibold text-foreground mt-2">
                     {verifiedCertificate.courseName}
-                  </CardTitle>
-                  <CardDescription>
-                    {role === "student" ? "Issued to" : "Certificate Holder:"}{" "}
-                    <span className="font-semibold text-foreground">
-                      {verifiedCertificate.studentName}
-                    </span>
-                  </CardDescription>
+                  </h2>
                 </div>
+
+                <div className="flex justify-between items-center text-sm">
+                  <div>
+                    <p className="font-semibold">Issued On</p>
+                    <p>
+                      {format(new Date(verifiedCertificate.issueDate), "PPP")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold">Certificate ID</p>
+                    <p>{verifiedCertificate.certificateId}</p>
+                  </div>
+                </div>
+
+                {isRevoked && verifiedCertificate.revocationReason && (
+                  <Alert variant="destructive" className="mt-8">
+                    <Terminal className="h-4 w-4" />
+                    <AlertTitle>Reason for Revocation</AlertTitle>
+                    <AlertDescription>
+                      {verifiedCertificate.revocationReason}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <Separator className="my-6" />
+
+                <div className="space-y-4 text-xs text-muted-foreground">
+                  <div className="break-all">
+                    <p className="font-semibold text-foreground">
+                      On-Chain SHA-256 Hash (Authenticity)
+                    </p>
+                    <p className="font-mono p-2 rounded-md bg-muted text-accent mt-1">
+                      {verifiedCertificate.fileHash}
+                    </p>
+                  </div>
+                  <div className="break-all">
+                    <p className="font-semibold text-foreground">
+                      IPFS Hash (File Location)
+                    </p>
+                    <p className="font-mono">{verifiedCertificate.ipfsHash}</p>
+                  </div>
+                  <div className="break-all">
+                    <p className="font-semibold text-foreground">
+                      Blockchain Transaction Hash
+                    </p>
+                    <p className="font-mono">
+                      {verifiedCertificate.transactionHash}
+                    </p>
+                  </div>
+                </div>
+
+                {role === "student" && !isRevoked && (
+                  <div className="mt-6 p-3 rounded-lg bg-muted border">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <Share2 className="text-primary" /> How to Share
+                    </h4>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      To allow others to verify this certificate, provide them
+                      with your Certificate ID (
+                      {verifiedCertificate.certificateId}), your full name, and
+                      the course name. They can use the Public Verifier portal
+                      to check its status.
+                    </p>
+                  </div>
+                )}
               </div>
-
-              {isRevoked && verifiedCertificate.revocationReason && (
-                <Alert variant="destructive">
-                  <Terminal className="h-4 w-4" />
-                  <AlertTitle>Reason for Revocation</AlertTitle>
-                  <AlertDescription>
-                    {verifiedCertificate.revocationReason}
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <Separator className="my-4" />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm pt-4">
-                <div>
-                  <p className="font-semibold">Issuing Institution</p>
-                  <p>{verifiedCertificate.issuingInstitution}</p>
-                </div>
-                <div>
-                  <p className="font-semibold">Issued On</p>
-                  <p>
-                    {format(new Date(verifiedCertificate.issueDate), "PPP")}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-semibold">Certificate ID</p>
-                  <p>{verifiedCertificate.certificateId}</p>
-                </div>
-                <div className="break-all">
-                  <p className="font-semibold">IPFS Hash (File Location)</p>
-                  <p className="font-mono text-xs">
-                    {verifiedCertificate.ipfsHash}
-                  </p>
-                </div>
-              </div>
-              <div className="break-all text-sm">
-                <p className="font-semibold">
-                  On-Chain SHA-256 Hash (Authenticity)
-                </p>
-                <p className="font-mono text-xs">
-                  {verifiedCertificate.fileHash}
-                </p>
-              </div>
-
-              <Separator className="my-4" />
-
-              {role === "student" && !isRevoked && (
-                <div className="p-3 rounded-lg bg-muted border">
-                  <h4 className="font-semibold flex items-center gap-2">
-                    <Share2 className="text-primary" /> How to Share
-                  </h4>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    To allow others to verify this certificate, provide them
-                    with your Certificate ID ({verifiedCertificate.certificateId}
-                    ). They can use the Public Verifier portal to check its
-                    status.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-            <CardFooter className="bg-muted px-6 py-3">
-              <p className="text-xs text-muted-foreground break-all">
-                <strong>Tx Hash:</strong> {verifiedCertificate.transactionHash}
-              </p>
-            </CardFooter>
-          </Card>
+            </div>
+          </div>
         );
       case "not_found":
         return (
