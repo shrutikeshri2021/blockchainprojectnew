@@ -12,9 +12,9 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "@/components/ui/card";
 import { IssueCertificateForm } from "@/components/issue-certificate-form";
 import { VerifyCertificateForm } from "@/components/verify-certificate-form";
@@ -125,8 +125,8 @@ export default function CertificatePage() {
       <CardHeader>
         <CardTitle>🎓 Issue New Certificate</CardTitle>
         <CardDescription>
-          Fill in the details below to issue a new certificate on the
-          blockchain. The transaction hash and IPFS hash will be auto-generated.
+          Fill in the details, upload the certificate PDF, and issue it to the
+          blockchain. A SHA-256 hash will be generated for authenticity.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -184,6 +184,12 @@ export default function CertificatePage() {
                       {cert.transactionHash}
                     </p>
                   </div>
+                   <div className="break-all">
+                    <p className="font-semibold">SHA-256 File Hash</p>
+                    <p className="font-mono text-xs">
+                      {cert.fileHash}
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -204,7 +210,7 @@ export default function CertificatePage() {
         </CardTitle>
         <CardDescription>
           {userRole === "student"
-            ? "Enter your Certificate ID to check its status and share it."
+            ? "Enter your Certificate ID to look up its status and verify its authenticity."
             : "Enter the Certificate ID to verify its authenticity on the blockchain."}
         </CardDescription>
       </CardHeader>
@@ -219,8 +225,8 @@ export default function CertificatePage() {
         <CardFooter className="text-xs text-muted-foreground bg-muted p-4">
           <Info className="h-4 w-4 mr-2 shrink-0" />
           <p>
-            This certificate record is stored on the blockchain and cannot be
-            altered, ensuring its authenticity.
+            This system verifies both the on-chain record and the authenticity
+            of the certificate file using a SHA-256 hash comparison.
           </p>
         </CardFooter>
       )}

@@ -9,6 +9,10 @@ import {
   XCircle,
   Share2,
   Download,
+  ShieldCheck,
+  ShieldAlert,
+  Loader2,
+  FileCheck2,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -38,6 +42,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Separator } from "./ui/separator";
+import { generateSha256 } from "@/lib/crypto";
 
 const studentSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
@@ -45,12 +50,6 @@ const studentSchema = z.object({
 
 const verifierSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
-  studentName: z
-    .string()
-    .min(2, { message: "Student Full Name is required." }),
-  courseName: z
-    .string()
-    .min(5, { message: "Course / Program Name is required." }),
 });
 
 type VerifyCertificateFormProps = {
@@ -60,6 +59,7 @@ type VerifyCertificateFormProps = {
 };
 
 type VerificationStatus = "idle" | "verifying" | "found" | "not_found";
+type HashComparisonStatus = "idle" | "checking" | "match" | "mismatch";
 
 export function VerifyCertificateForm({
   certificates,
@@ -69,6 +69,8 @@ export function VerifyCertificateForm({
   const [status, setStatus] = useState<VerificationStatus>("idle");
   const [verifiedCertificate, setVerifiedCertificate] =
     useState<Certificate | null>(null);
+  const [hashStatus, setHashStatus] = useState<HashComparisonStatus>("idle");
+
   const { toast } = useToast();
 
   const certificateBg = PlaceHolderImages.find(
@@ -80,40 +82,19 @@ export function VerifyCertificateForm({
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      certificateId: "",
-      ...(isVerifier ? { studentName: "", courseName: "" } : {}),
-    },
+    defaultValues: { certificateId: "" },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
     setVerifiedCertificate(null);
+    setHashStatus("idle");
 
-    // Simulate network delay
     setTimeout(() => {
       const hash = idToHashMap.get(values.certificateId);
       const certificate = hash ? certificates.get(hash) : undefined;
 
-      let isValid = false;
-      if (isVerifier) {
-        const verifierValues = values as z.infer<typeof verifierSchema>;
-        if (
-          certificate &&
-          certificate.studentName.toLowerCase() ===
-            verifierValues.studentName.toLowerCase() &&
-          certificate.courseName.toLowerCase() ===
-            verifierValues.courseName.toLowerCase()
-        ) {
-          isValid = true;
-        }
-      } else {
-        if (certificate) {
-          isValid = true;
-        }
-      }
-
-      if (isValid && certificate) {
+      if (certificate) {
         setVerifiedCertificate(certificate);
         setStatus("found");
       } else {
@@ -121,13 +102,105 @@ export function VerifyCertificateForm({
         toast({
           variant: "destructive",
           title: "Verification Failed",
-          description: isVerifier
-            ? "Student does not exist or details are incorrect."
-            : "No certificate found with the provided ID.",
+          description: "No certificate found with the provided ID.",
         });
       }
     }, 500);
   }
+
+  const handleFileVerification = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file || !verifiedCertificate) return;
+
+    setHashStatus("checking");
+    try {
+      const calculatedHash = await generateSha256(file);
+      if (calculatedHash === verifiedCertificate.fileHash) {
+        setHashStatus("match");
+        toast({
+          title: "Authenticity Verified",
+          description: "The certificate file is authentic and untampered.",
+          className: "bg-green-600 text-white",
+        });
+      } else {
+        setHashStatus("mismatch");
+        toast({
+          variant: "destructive",
+          title: "Authenticity Check Failed",
+          description:
+            "Warning: The certificate file has been altered or replaced.",
+        });
+      }
+    } catch (error) {
+      setHashStatus("idle");
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not process the certificate file.",
+      });
+    }
+  };
+
+  const renderAuthenticityCheck = () => {
+    if (!verifiedCertificate) return null;
+
+    let content;
+    switch (hashStatus) {
+      case "match":
+        content = (
+          <div className="flex items-center gap-2 text-green-600">
+            <ShieldCheck className="h-5 w-5" />
+            <span className="font-semibold">
+              ✅ Certificate Authentic and Untampered
+            </span>
+          </div>
+        );
+        break;
+      case "mismatch":
+        content = (
+          <div className="flex items-center gap-2 text-destructive">
+            <ShieldAlert className="h-5 w-5" />
+            <span className="font-semibold">
+              ⚠️ Warning: Certificate file has been altered or replaced
+            </span>
+          </div>
+        );
+        break;
+      case "checking":
+        content = (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            <span>Comparing file hash with on-chain data...</span>
+          </div>
+        );
+        break;
+      default:
+        content = (
+          <p className="text-sm text-muted-foreground">
+            To verify the authenticity of the document, please upload the
+            certificate file you received.
+          </p>
+        );
+    }
+
+    return (
+      <div className="p-4 mt-4 rounded-lg bg-muted border space-y-3">
+        <h4 className="font-semibold flex items-center gap-2">
+          <FileCheck2 className="text-primary" /> Authenticity Verification
+        </h4>
+        {content}
+        <Input
+          id="authenticity-check"
+          type="file"
+          accept="application/pdf"
+          onChange={handleFileVerification}
+          disabled={hashStatus === "checking"}
+        />
+      </div>
+    );
+  };
 
   const renderResult = () => {
     switch (status) {
@@ -143,13 +216,13 @@ export function VerifyCertificateForm({
         ) : (
           <Badge variant="default" className="bg-green-600 text-base">
             <CheckCircle className="mr-2" />
-            {role === "student" ? "Valid" : "Authentic & Valid"}
+            {role === "student" ? "Valid" : "Record Found & Valid"}
           </Badge>
         );
 
         return (
           <Card
-            className={`mt-6 overflow-hidden border-2 shadow-lg ${
+            className={`mt-6 overflow-hidden shadow-lg border-2 ${
               isRevoked ? "border-destructive" : "border-green-500"
             }`}
           >
@@ -182,15 +255,18 @@ export function VerifyCertificateForm({
                   </CardDescription>
                 </div>
               </div>
+
+              {renderAuthenticityCheck()}
+
+              <Separator className="my-4" />
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm pt-4">
                 <div>
                   <p className="font-semibold">Issuing Institution</p>
                   <p>{verifiedCertificate.issuingInstitution}</p>
                 </div>
                 <div>
-                  <p className="font-semibold">
-                    {role === "student" ? "Issue Date" : "Issued On"}
-                  </p>
+                  <p className="font-semibold">Issued On</p>
                   <p>
                     {format(new Date(verifiedCertificate.issueDate), "PPP")}
                   </p>
@@ -200,38 +276,34 @@ export function VerifyCertificateForm({
                   <p>{verifiedCertificate.certificateId}</p>
                 </div>
                 <div className="break-all">
-                  <p className="font-semibold">IPFS Hash</p>
+                  <p className="font-semibold">IPFS Hash (File Location)</p>
                   <p className="font-mono text-xs">
                     {verifiedCertificate.ipfsHash}
                   </p>
                 </div>
               </div>
+              <div className="break-all text-sm">
+                <p className="font-semibold">On-Chain SHA-256 Hash (Authenticity)</p>
+                <p className="font-mono text-xs">
+                  {verifiedCertificate.fileHash}
+                </p>
+              </div>
 
               <Separator className="my-4" />
 
-              {role === "student" ? (
-                <div className="space-y-4">
-                  <div className="p-3 rounded-lg bg-muted border">
-                    <h4 className="font-semibold flex items-center gap-2">
-                      <Share2 className="text-primary" /> Share Certificate
-                    </h4>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Share your Certificate ID (
-                      {verifiedCertificate.certificateId}) with employers or
-                      institutions for verification.
-                    </p>
-                  </div>
-                  <Button className="w-full">
-                    <Download className="mr-2" /> View / Download Original
-                    Certificate
-                  </Button>
+              {role === "student" && (
+                <div className="p-3 rounded-lg bg-muted border">
+                  <h4 className="font-semibold flex items-center gap-2">
+                    <Share2 className="text-primary" /> Share Certificate
+                  </h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Share your Certificate ID ({verifiedCertificate.certificateId}) and the original PDF file with employers for verification.
+                  </p>
                 </div>
-              ) : (
-                <Button className="w-full" variant="secondary">
-                  <Download className="mr-2" /> View Original Certificate
-                  (IPFS)
-                </Button>
               )}
+               <Button className="w-full" variant="secondary">
+                  <Download className="mr-2" /> View/Download Original from IPFS
+                </Button>
             </CardContent>
             <CardFooter className="bg-muted px-6 py-3">
               <p className="text-xs text-muted-foreground break-all">
@@ -260,15 +332,6 @@ export function VerifyCertificateForm({
     }
   };
 
-  const formLabels = {
-    student: {
-      button: "Check Certificate Status",
-    },
-    verifier: {
-      button: "Verify Certificate",
-    },
-  };
-
   return (
     <div>
       <Form {...form}>
@@ -279,51 +342,19 @@ export function VerifyCertificateForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  {isVerifier
-                    ? "Enter Certificate ID provided by candidate"
-                    : "Enter your Certificate ID"}
+                  Enter Certificate ID
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., 12345" {...field} />
+                  <Input
+                    placeholder="e.g., 12345"
+                    {...field}
+                    disabled={status === "verifying"}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-
-          {isVerifier && (
-            <>
-              <FormField
-                control={form.control}
-                name="studentName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Student Full Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="John Doe" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="courseName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Course / Program Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Advanced Blockchain Development"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
 
           <Button
             type="submit"
@@ -332,11 +363,11 @@ export function VerifyCertificateForm({
           >
             {status === "verifying" ? (
               <>
-                <Search className="mr-2 animate-spin" /> Verifying...
+                <Loader2 className="mr-2 animate-spin" /> Searching Blockchain...
               </>
             ) : (
               <>
-                <Search className="mr-2" /> {formLabels[role].button}
+                <Search className="mr-2" /> Find Certificate Record
               </>
             )}
           </Button>
