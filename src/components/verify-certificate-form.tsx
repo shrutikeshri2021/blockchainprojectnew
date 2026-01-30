@@ -21,7 +21,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import { DigitalCertificate } from "./digital-certificate";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
@@ -44,8 +43,6 @@ export function VerifyCertificateForm({
   const [status, setStatus] = useState<VerificationStatus>("idle");
   const [verifiedCertificate, setVerifiedCertificate] =
     useState<Certificate | null>(null);
-
-  const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -77,11 +74,6 @@ export function VerifyCertificateForm({
       setStatus("found");
     } else {
       setStatus("not_found");
-      toast({
-        variant: "destructive",
-        title: "Verification Failed",
-        description: "No certificate found with the provided ID or hash. Please check the value and try again.",
-      });
     }
   }
 
