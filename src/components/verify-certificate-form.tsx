@@ -21,15 +21,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import type { Certificate } from "@/types/certificate";
 import { DigitalCertificate } from "./digital-certificate";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
 
 type VerifyCertificateFormProps = {
@@ -140,18 +135,14 @@ export function VerifyCertificateForm({
         return <DigitalCertificate certificate={verifiedCertificate} />;
       case "not_found":
         return (
-          <Card className="mt-6 border-destructive bg-destructive/10 animate-in fade-in-0">
-            <CardHeader className="flex-row items-center gap-4">
-              <XCircle className="h-8 w-8 text-destructive" />
-              <div>
-                <CardTitle>Certificate Not Found</CardTitle>
-                <CardDescription className="text-destructive/90">
-                  The details provided do not match any certificate on record.
-                  Please check and try again.
-                </CardDescription>
-              </div>
-            </CardHeader>
-          </Card>
+          <Alert variant="destructive" className="mt-8 animate-in fade-in-0">
+            <XCircle className="h-4 w-4" />
+            <AlertTitle>Verification Failed</AlertTitle>
+            <AlertDescription>
+              The details provided do not match any certificate on record. Please
+              double-check the information and try again.
+            </AlertDescription>
+          </Alert>
         );
       default:
         return null;

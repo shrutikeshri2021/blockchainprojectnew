@@ -32,6 +32,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type UserRole = "verifier" | "student" | "admin";
 
@@ -358,12 +359,14 @@ export default function CertificatePage() {
 
         {userRole !== "admin" && (
           <div className="w-full max-w-2xl mx-auto mt-6">
-            <div className="text-sm text-muted-foreground p-4 rounded-lg bg-card border flex items-center justify-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-destructive" />
-              <span>
-                To issue or revoke certificates, connect as an Admin/Issuer.
-              </span>
-            </div>
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Admin Access Required</AlertTitle>
+              <AlertDescription>
+                To issue or revoke certificates, please select the{" "}
+                <strong>Admin/Issuer</strong> role.
+              </AlertDescription>
+            </Alert>
           </div>
         )}
       </div>
