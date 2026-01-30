@@ -81,6 +81,18 @@ export function VerifyCertificateForm({
         : { certificateId: "" },
   });
 
+  // Reset form and verification status when the role changes
+  React.useEffect(() => {
+    form.reset(
+        role === "verifier"
+        ? { certificateId: "", studentName: "", courseName: "" }
+        : { certificateId: "" }
+    );
+    setStatus("idle");
+    setVerifiedCertificate(null);
+  }, [role, form]);
+
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
     setVerifiedCertificate(null);
@@ -90,52 +102,34 @@ export function VerifyCertificateForm({
     const hash = idToHashMap.get(values.certificateId);
     const certificate = hash ? certificates.get(hash) : undefined;
 
-    if (role === "student") {
-      if (certificate) {
-        setVerifiedCertificate(certificate);
-        setStatus("found");
-        toast({
-          title: "Certificate Found",
-          description: "Your certificate has been retrieved from the blockchain.",
-        });
-      } else {
-        setStatus("not_found");
-        toast({
-          variant: "destructive",
-          title: "Verification Failed",
-          description: "No certificate found with the provided ID.",
-        });
-      }
-    } else {
-      // verifier
-      const verifierValues = values as { studentName: string; courseName: string; certificateId: string; };
-      if (
-        certificate &&
-        certificate.studentName.trim().toLowerCase() ===
-          verifierValues.studentName.trim().toLowerCase() &&
-        certificate.courseName.trim().toLowerCase() ===
-          verifierValues.courseName.trim().toLowerCase()
-      ) {
-        setVerifiedCertificate(certificate);
-        setStatus("found");
-        toast({
-          title: "Certificate Verified",
-          description: "The certificate record and all details match.",
-        });
-      } else {
-        setStatus("not_found");
-        let description =
-          "No certificate found with the provided details. Please check all fields and try again.";
-        if (certificate) {
-          description =
-            "The Certificate ID is valid, but the Student Name or Course Name does not match the record.";
+    let isMatch = false;
+    if (certificate) {
+        if (role === "student") {
+            isMatch = true;
+        } else {
+            const verifierValues = values as { studentName: string; courseName: string; };
+             isMatch = certificate.studentName.trim().toLowerCase() ===
+                verifierValues.studentName.trim().toLowerCase() &&
+              certificate.courseName.trim().toLowerCase() ===
+                verifierValues.courseName.trim().toLowerCase();
         }
-        toast({
-          variant: "destructive",
-          title: "Verification Failed",
-          description: description,
-        });
+    }
+
+    if (isMatch && certificate) {
+      setVerifiedCertificate(certificate);
+      setStatus("found");
+      // The certificate display is the primary feedback, a toast is not needed.
+    } else {
+      setStatus("not_found");
+      let description = "No certificate found with the provided details. Please check all fields and try again.";
+      if (certificate) {
+        description = "The Certificate ID is valid, but the other details do not match the record.";
       }
+      toast({
+        variant: "destructive",
+        title: "Verification Failed",
+        description: description,
+      });
     }
   }
 
@@ -146,12 +140,12 @@ export function VerifyCertificateForm({
         return <DigitalCertificate certificate={verifiedCertificate} />;
       case "not_found":
         return (
-          <Card className="mt-6 border-destructive">
+          <Card className="mt-6 border-destructive bg-destructive/10">
             <CardHeader className="flex-row items-center gap-4">
               <XCircle className="h-8 w-8 text-destructive" />
               <div>
                 <CardTitle>Certificate Not Found</CardTitle>
-                <CardDescription>
+                <CardDescription className="text-destructive/90">
                   The details provided do not match any certificate on record.
                   Please check and try again.
                 </CardDescription>
@@ -246,7 +240,7 @@ export function VerifyCertificateForm({
           </Button>
         </form>
       </Form>
-      <div className="mt-4">{renderResult()}</div>
+      <div className="mt-8">{renderResult()}</div>
     </div>
   );
 }
