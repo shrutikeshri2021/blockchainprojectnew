@@ -45,15 +45,17 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Separator } from "./ui/separator";
 import { generateSha256 } from "@/lib/crypto";
 
+// Schema for file upload, only used by verifier
 const fileSchema = z
   .any()
-  .refine((files) => files?.length === 1, "Certificate file is required.");
+  .refine((files) => typeof window === 'undefined' || files?.length === 1, "Certificate file is required.");
 
+// Schema for student - only needs ID
 const studentSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
-  certificateFile: fileSchema,
 });
 
+// Schema for verifier - needs ID and file
 const verifierSchema = z.object({
   certificateId: z.string().min(1, { message: "Certificate ID is required." }),
   certificateFile: fileSchema,
@@ -93,13 +95,13 @@ export function VerifyCertificateForm({
     defaultValues: { certificateId: "" },
   });
 
-  const fileRef = form.register("certificateFile");
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setStatus("verifying");
     setVerifiedCertificate(null);
     setHashStatus("idle");
-    const certificateFile = values.certificateFile[0];
+    
+    // Safely access certificateFile only for verifiers
+    const certificateFile = isVerifier ? (values as z.infer<typeof verifierSchema>).certificateFile[0] : null;
 
     // Simulate network delay
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -111,33 +113,35 @@ export function VerifyCertificateForm({
       setVerifiedCertificate(certificate);
       setStatus("found");
 
-      // Immediately start hash check
-      setHashStatus("checking");
-      try {
-        const calculatedHash = await generateSha256(certificateFile);
-        if (calculatedHash === certificate.fileHash) {
-          setHashStatus("match");
-          toast({
-            title: "Authenticity Verified",
-            description: "The certificate file is authentic and untampered.",
-            className: "bg-green-600 text-white",
-          });
-        } else {
-          setHashStatus("mismatch");
+      // Only perform hash check if a file was uploaded (i.e., for verifiers)
+      if (certificateFile) {
+        setHashStatus("checking");
+        try {
+          const calculatedHash = await generateSha256(certificateFile);
+          if (calculatedHash === certificate.fileHash) {
+            setHashStatus("match");
+            toast({
+              title: "Authenticity Verified",
+              description: "The certificate file is authentic and untampered.",
+              className: "bg-green-600 text-white",
+            });
+          } else {
+            setHashStatus("mismatch");
+            toast({
+              variant: "destructive",
+              title: "Authenticity Check Failed",
+              description:
+                "Warning: The uploaded file's hash does not match the on-chain record.",
+            });
+          }
+        } catch (error) {
+          setHashStatus("idle");
           toast({
             variant: "destructive",
-            title: "Authenticity Check Failed",
-            description:
-              "Warning: The uploaded file's hash does not match the on-chain record.",
+            title: "Error",
+            description: "Could not process the certificate file.",
           });
         }
-      } catch (error) {
-        setHashStatus("idle");
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Could not process the certificate file.",
-        });
       }
     } else {
       setStatus("not_found");
@@ -150,7 +154,8 @@ export function VerifyCertificateForm({
   }
 
   const renderAuthenticityCheck = () => {
-    if (status !== 'found' || !verifiedCertificate) return null;
+    // This is only relevant for verifiers who upload a file.
+    if (!isVerifier) return null;
 
     let content;
     switch (hashStatus) {
@@ -183,6 +188,7 @@ export function VerifyCertificateForm({
         );
         break;
       default:
+        // Don't show anything if no file has been checked yet
         return null;
     }
 
@@ -285,13 +291,13 @@ export function VerifyCertificateForm({
 
               <Separator className="my-4" />
 
-              {role === "student" && (
+              {role === "student" && !isRevoked && (
                 <div className="p-3 rounded-lg bg-muted border">
                   <h4 className="font-semibold flex items-center gap-2">
-                    <Share2 className="text-primary" /> Share Certificate
+                    <Share2 className="text-primary" /> How to Share
                   </h4>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Share your Certificate ID ({verifiedCertificate.certificateId}) and the original PDF file with employers for verification.
+                    To allow others to verify this certificate, provide them with your Certificate ID ({verifiedCertificate.certificateId}) and the original PDF file you received. They can use the Public Verifier portal.
                   </p>
                 </div>
               )}
@@ -350,24 +356,26 @@ export function VerifyCertificateForm({
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="certificateFile"
-            render={() => (
-              <FormItem>
-                <FormLabel>Certificate Document (PDF)</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept="application/pdf"
-                    {...fileRef}
-                    disabled={status === "verifying"}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {isVerifier && (
+            <FormField
+              control={form.control}
+              name="certificateFile"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Certificate Document (PDF)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept="application/pdf"
+                      disabled={status === "verifying"}
+                      onChange={(e) => field.onChange(e.target.files)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           <Button
             type="submit"
@@ -376,11 +384,13 @@ export function VerifyCertificateForm({
           >
             {status === "verifying" ? (
               <>
-                <Loader2 className="mr-2 animate-spin" /> Searching & Verifying...
+                <Loader2 className="mr-2 animate-spin" />
+                {isVerifier ? "Searching & Verifying..." : "Searching..."}
               </>
             ) : (
               <>
-                <Search className="mr-2" /> Verify Certificate
+                <Search className="mr-2" />
+                {isVerifier ? "Verify Certificate" : "Find My Certificate"}
               </>
             )}
           </Button>
