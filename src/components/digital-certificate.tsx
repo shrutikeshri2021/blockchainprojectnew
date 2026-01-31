@@ -42,7 +42,7 @@ export function DigitalCertificate({
     const canvas = await html2canvas(element, {
       scale: scale,
       useCORS: true,
-      backgroundColor: null, // Use transparent background
+      backgroundColor: "#ffffff", // Use white background for PDF
     });
 
     const imgData = canvas.toDataURL("image/png");
@@ -69,7 +69,7 @@ export function DigitalCertificate({
       <div
         ref={certificateRef}
         className={cn(
-          "w-full max-w-4xl bg-card p-8 shadow-2xl relative border-2",
+          "w-full max-w-4xl bg-white text-gray-900 p-8 shadow-2xl relative border-2",
           isRevoked ? "border-destructive" : "border-primary/20"
         )}
         style={{ aspectRatio: "1.414 / 1" }}
@@ -95,25 +95,25 @@ export function DigitalCertificate({
         <div className="relative z-10 flex flex-col h-full">
           <div className="text-center mb-6">
             <Award className="h-16 w-16 text-primary mx-auto mb-4" />
-            <h1 className="text-2xl font-bold tracking-wider uppercase text-foreground">
+            <h1 className="text-2xl font-bold tracking-wider uppercase text-gray-800">
               {certificate.issuingInstitution}
             </h1>
-            <p className="text-sm text-muted-foreground font-light tracking-widest">
+            <p className="text-sm text-gray-500 font-light tracking-widest">
               CERTIFICATE OF COMPLETION
             </p>
           </div>
 
           <div className="flex-grow text-center flex flex-col justify-center items-center my-4">
-            <p className="text-lg text-muted-foreground mb-2">
+            <p className="text-lg text-gray-500 mb-2">
               This is to certify that
             </p>
             <h2 className="font-headline text-5xl font-bold text-primary break-words">
               {certificate.studentName}
             </h2>
-            <p className="text-lg text-muted-foreground mt-4">
+            <p className="text-lg text-gray-500 mt-4">
               has successfully completed the program
             </p>
-            <h3 className="text-3xl font-semibold text-foreground mt-2">
+            <h3 className="text-3xl font-semibold text-gray-800 mt-2">
               {certificate.courseName}
             </h3>
           </div>
@@ -122,8 +122,8 @@ export function DigitalCertificate({
             <div className="flex justify-between items-end">
               <div className="text-center w-1/4">
                 <p className="font-serif text-lg italic">Jane Doe</p>
-                <hr className="my-1 border-foreground" />
-                <p className="text-xs text-muted-foreground">Lead Instructor</p>
+                <hr className="my-1 border-gray-800" />
+                <p className="text-xs text-gray-500">Lead Instructor</p>
               </div>
               <div className="text-center w-1/2">
                 {showQrCode && (
@@ -134,19 +134,19 @@ export function DigitalCertificate({
                 <p className="text-sm font-semibold">
                   Issued On: {format(new Date(certificate.issueDate), "PPP")}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-gray-500 mt-1">
                   ID: {certificate.certificateId}
                 </p>
               </div>
               <div className="text-center w-1/4">
                 <p className="font-serif text-lg italic">John Smith</p>
-                <hr className="my-1 border-foreground" />
-                <p className="text-xs text-muted-foreground">
+                <hr className="my-1 border-gray-800" />
+                <p className="text-xs text-gray-500">
                   Head of Department
                 </p>
               </div>
             </div>
-            <div className="mt-6 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+            <div className="mt-6 text-center text-xs text-gray-500 flex items-center justify-center gap-2">
               {isRevoked ? (
                 <XCircle className="h-4 w-4 text-destructive" />
               ) : (
